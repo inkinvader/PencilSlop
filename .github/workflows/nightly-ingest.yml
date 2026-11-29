@@ -8,8 +8,8 @@
 name: Nightly catalog ingest
 
 on:
-  schedule:
-    - cron: "0 8 * * *"      # 08:00 UTC = 2 or 3 AM US Central
+  # The nightly schedule was turned off on 2026-11-29 (Developer: the catalog has
+  # enough images). To resume, add back:  schedule: - cron: "0 8 * * *"
   workflow_dispatch:          # "Run workflow" button for a manual run
     inputs:
       human:
