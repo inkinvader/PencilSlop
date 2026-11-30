@@ -32,7 +32,7 @@
       <div class="clockpost">
         <img class="post-logo" src="logo-mark.png" alt="PENCILSLOP">
         <div class="stat stat-streak">
-          <span class="stat-label">Streak</span>
+          <span class="stat-label" id="stat-top-label">Streak</span>
           <span class="stat-value"><strong id="streak">0</strong><span class="bonus" id="bonus" title="Speed bonus" hidden>+0</span></span>
         </div>
         <div class="clock" role="timer" aria-label="Time left">
@@ -45,7 +45,7 @@
           </svg>
           <span class="clock-num" id="timer">10</span>
         </div>
-        <div class="stat stat-best"><span class="stat-label">Best</span><strong id="best" title="Best points total (streak + speed bonus)">0</strong></div>
+        <div class="stat stat-best"><span class="stat-label" id="stat-bottom-label">Best</span><strong id="best" title="Best points total (streak + speed bonus)">0</strong></div>
       </div>
 
       <figure class="piece" id="right-piece">
@@ -64,6 +64,52 @@
         <h1>Which one is AI?</h1>
         <p>Two artworks. Ten seconds. Either one, both, or neither could be AI-generated. One wrong answer ends your run. Answer right within a second for a speed bonus.</p>
         <button class="brass-btn" id="start-btn">Play</button>
+
+        <!-- Multiplayer: everyone plays the same pairs live on their own device -->
+        <div class="together">
+          <h2>Play with friends</h2>
+          <label class="field">Your nickname
+            <input id="nickname" maxlength="16" autocomplete="nickname" placeholder="e.g. Picasso">
+          </label>
+          <div class="mode-row">
+            <button class="plaque p-bronze" id="party-btn">Party</button>
+            <button class="plaque p-pewter" id="duel-btn">Head-to-head</button>
+          </div>
+          <div class="join-row">
+            <input id="join-code" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="Room code" aria-label="Room code">
+            <button class="plaque p-copper" id="join-btn">Join</button>
+          </div>
+          <p class="form-error" id="mp-error" role="alert" hidden></p>
+        </div>
+      </section>
+
+      <!-- Multiplayer lobby: room code, who's here, the host's settings -->
+      <section class="intro" id="lobby" hidden>
+        <h1 id="lobby-title">Party room</h1>
+        <p class="room-code-label">Room code</p>
+        <p class="room-code" id="room-code">----</p>
+        <button class="flag" id="copy-link">Copy invite link</button>
+        <ul class="player-list" id="player-list"></ul>
+        <div id="host-controls" hidden>
+          <label class="field field-inline">Rounds
+            <input id="rounds" type="number" min="1" max="50" value="10" inputmode="numeric">
+          </label>
+          <button class="brass-btn" id="room-start">Start</button>
+        </div>
+        <p class="lobby-wait" id="lobby-wait" hidden>Waiting for the host to start…</p>
+        <p class="form-error" id="lobby-error" role="alert" hidden></p>
+        <button class="flag" id="lobby-leave">Leave room</button>
+      </section>
+
+      <!-- Multiplayer final scores -->
+      <section class="intro" id="final" hidden>
+        <h1 id="final-title">Final scores</h1>
+        <ol class="podium" id="podium"></ol>
+        <div class="final-actions">
+          <button class="brass-btn" id="final-again" hidden>Play again</button>
+          <button class="flag" id="final-leave">Leave room</button>
+        </div>
+        <p class="lobby-wait" id="final-wait" hidden>Waiting for the host…</p>
       </section>
     </div>
 
@@ -86,6 +132,8 @@
     <p id="error" class="error" role="alert" hidden></p>
   </main>
 
+  <script src="gallery.js"></script>
   <script src="game.js"></script>
+  <script src="party.js"></script>
 </body>
 </html>

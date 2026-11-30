@@ -1,0 +1,331 @@
+// PENCILSLOP multiplayer: Party (up to 30 players, points for speed) and
+// Head-to-head (2 players, the faster correct answer wins the round). The room on
+// the server (src/room.js) runs the game; this page shows it and sends answers.
+// Everyone plays on their own device. Multiplayer answers don't change the crowd stats.
+
+const NAME_KEY = "pencilslop-nickname";
+const RECONNECT_TRIES = 8;
+const MODE_TITLE = { party: "Party room", duel: "Head-to-head" };
+
+const room = {
+  code: null, mode: null, you: null, ws: null, lobby: null,
+  round: 0, total: 0, answered: false, leaving: false, tries: 0,
+  standings: [],              // [{id, name, score}] best first, from the latest lobby or reveal
+};
+
+$("nickname").value = readName();
+$("party-btn").addEventListener("click", () => createRoom("party"));
+$("duel-btn").addEventListener("click", () => createRoom("duel"));
+$("join-btn").addEventListener("click", () => joinRoom($("join-code").value));
+$("join-code").addEventListener("keydown", (e) => { if (e.key === "Enter") joinRoom($("join-code").value); });
+$("join-code").addEventListener("input", (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ""); });
+$("rounds").addEventListener("change", () => send({ type: "settings", rounds: Number($("rounds").value) }));
+$("room-start").addEventListener("click", () => send({ type: "start" }));
+$("final-again").addEventListener("click", () => send({ type: "again" }));
+$("lobby-leave").addEventListener("click", leaveRoom);
+$("final-leave").addEventListener("click", leaveRoom);
+$("copy-link").addEventListener("click", copyInvite);
+
+// An invite link (?room=CODE) fills in the code.
+const invited = new URLSearchParams(location.search).get("room");
+if (invited) $("join-code").value = invited.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+
+// --------------------------------------------------------------------------
+// Joining
+
+async function createRoom(mode) {
+  if (!nickname()) return;
+  const res = await fetch("/api/rooms", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode }) })
+    .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (!res) return formError("Couldn't create a room. Try again.");
+  connect(res.code);
+}
+
+function joinRoom(code) {
+  code = (code || "").toUpperCase().trim();
+  if (!nickname()) return;
+  if (!/^[A-Z]{4}$/.test(code)) return formError("Room codes are 4 letters.");
+  connect(code);
+}
+
+// The nickname is required for multiplayer and remembered on this device.
+function nickname() {
+  const name = $("nickname").value.trim().slice(0, 16);
+  if (!name) {
+    formError("Pick a nickname first.");
+    $("nickname").focus();
+    return null;
+  }
+  try { localStorage.setItem(NAME_KEY, name); } catch { /* ignore */ }
+  return name;
+}
+
+function connect(code) {
+  formError("");
+  room.code = code;
+  room.leaving = false;
+  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/rooms/${code}/ws`);
+  room.ws = ws;
+  ws.onopen = () => {
+    room.tries = 0;
+    ws.send(JSON.stringify({ type: "hello", playerId: playerIdFor(code), name: nickname() }));
+  };
+  ws.onmessage = (e) => handle(JSON.parse(e.data));
+  ws.onclose = (e) => {
+    if (room.ws !== ws || room.leaving) return;
+    if (!room.lobby) return formError("That room doesn't exist. Check the code.");
+    // Dropped connection: come back with the same player ID (and score).
+    if (e.code !== 4000 && room.tries < RECONNECT_TRIES) {
+      room.tries += 1;
+      showError("Connection lost. Reconnecting…");
+      setTimeout(() => room.ws === ws && connect(code), 500 * room.tries);
+    } else {
+      showError(e.code === 4000 ? "This room is open in another tab." : "Lost the connection to the room.");
+    }
+  };
+}
+
+// One player ID per room per tab, kept for the session so a reload rejoins.
+function playerIdFor(code) {
+  const key = `pencilslop-player-${code}`;
+  try {
+    let id = sessionStorage.getItem(key);
+    if (!id) sessionStorage.setItem(key, (id = crypto.randomUUID().replace(/-/g, "")));
+    return id;
+  } catch {
+    return (room.fallbackId ??= crypto.randomUUID().replace(/-/g, ""));
+  }
+}
+
+function send(msg) {
+  if (room.ws?.readyState === WebSocket.OPEN) room.ws.send(JSON.stringify(msg));
+}
+
+function leaveRoom() {
+  room.leaving = true;
+  room.ws?.close();
+  location.href = location.pathname;          // back to the start screen, without ?room=
+}
+
+// --------------------------------------------------------------------------
+// Messages from the room
+
+function handle(msg) {
+  if (msg.type !== "error") showError("");
+  if (msg.type === "welcome") {
+    room.you = msg.you;
+    answerTo(answer);                        // the plaques now answer for this room
+    $("start").hidden = true;
+    $("bonus").hidden = true;                // the solo speed bonus doesn't apply here
+    history.replaceState(null, "", `?room=${room.code}`);
+  } else if (msg.type === "lobby") showLobby(msg);
+  else if (msg.type === "round") roundStarts(msg);
+  else if (msg.type === "go") answersOpen(msg);
+  else if (msg.type === "progress") progress(msg);
+  else if (msg.type === "reveal") showRoundResult(msg);
+  else if (msg.type === "final") showFinal(msg);
+  else if (msg.type === "error") {
+    if (!room.lobby || msg.fatal) {
+      room.leaving = true;
+      room.ws?.close();
+      $("start").hidden = false;
+      formError(msg.message);
+    } else {
+      $("lobby-error").textContent = msg.message;
+      $("lobby-error").hidden = false;
+    }
+  }
+}
+
+function isHost() {
+  return room.lobby?.hostId === room.you;
+}
+
+// The lobby card while waiting; between rounds it only updates the player list.
+function showLobby(lobby) {
+  room.lobby = lobby;
+  room.mode = lobby.mode;
+  if (lobby.phase === "lobby" || !room.standings.length) {
+    room.standings = [...lobby.players].sort((a, b) => b.score - a.score);
+  }
+  $("lobby-title").textContent = MODE_TITLE[lobby.mode];
+  $("room-code").textContent = lobby.code;
+  $("rounds").max = lobby.maxRounds;
+  if (document.activeElement !== $("rounds")) $("rounds").value = lobby.rounds;
+
+  const list = $("player-list");
+  list.replaceChildren(...lobby.players.map((p) => {
+    const item = el("li", p.connected ? "" : "away", p.name);
+    if (p.id === lobby.hostId) item.append(el("span", "tag", "host"));
+    if (p.id === room.you) item.append(el("span", "tag", "you"));
+    return item;
+  }));
+  const here = lobby.players.filter((p) => p.connected).length;
+  $("host-controls").hidden = !isHost();
+  $("room-start").disabled = here < lobby.minPlayers;
+  $("room-start").textContent = here < lobby.minPlayers ? `Waiting for ${lobby.minPlayers - here} more` : "Start";
+  $("lobby-wait").hidden = isHost();
+  $("lobby-error").hidden = true;
+
+  const inLobby = lobby.phase === "lobby";
+  $("lobby").hidden = !inLobby;
+  if (inLobby) {
+    $("final").hidden = true;
+    setStats("Players", here, "Rounds", lobby.rounds);
+    showAnswers(false);
+    $("answers").hidden = true;
+    setCurtains(false).then(clearPieces);
+  }
+}
+
+// A new pair: close the curtains, load it behind them, then tell the room.
+async function roundStarts(msg) {
+  room.round = msg.n;
+  room.total = msg.total;
+  room.answered = false;
+  $("lobby").hidden = true;
+  $("final").hidden = true;
+  resetClock(msg.seconds);
+  showAnswers(false);
+  renderStats();
+  await setCurtains(false);
+  clearPieces();
+  await Promise.all([loadImage($("left-img"), msg.left), loadImage($("right-img"), msg.right)]);
+  if (room.round === msg.n) send({ type: "loaded", round: msg.n });
+}
+
+// Everyone has the pair: open the curtains, then the clock runs. A late joiner
+// gets only the time that's left.
+async function answersOpen(msg) {
+  if (msg.n !== room.round) return;
+  await setCurtains(true);
+  if (msg.n !== room.round || room.answered) return;
+  const secondsLeft = Math.max(0, (msg.msLeft - CURTAIN_MS) / 1000);
+  setAnswersEnabled(true);
+  announce(`Round ${msg.n}. ${Math.ceil(secondsLeft)} seconds.`);
+  startClock(secondsLeft, () => {
+    setAnswersEnabled(false);
+    if (!room.answered) showResult("Time's up. Waiting for the reveal…");
+  }, 10);
+}
+
+function answer(choice) {
+  if (room.answered) return;
+  room.answered = true;
+  stopClock();
+  setAnswersEnabled(false);
+  send({ type: "answer", round: room.round, choice });
+  showResult(`You said "${label(choice)}". Waiting for the others…`);
+}
+
+function progress(msg) {
+  if (room.answered) $("verdict").textContent = `Waiting for the others… ${msg.answered} of ${msg.of} answered`;
+}
+
+// The reveal: wall labels for both pieces, then this player's result and place.
+function showRoundResult(msg) {
+  stopClock();
+  room.round = msg.n;
+  room.total = msg.total;
+  room.standings = msg.standings;
+  renderStats();
+  showReveal("left", msg.left);
+  showReveal("right", msg.right);
+  const mine = msg.results.find((r) => r.id === room.you);
+  const truth = `The answer was "${label(msg.correctChoice)}".`;
+  let line;
+  if (msg.mode === "duel") {
+    const winner = msg.results.find((r) => r.id === msg.roundWinner);
+    const score = duelScore();
+    line = !winner ? `Nobody got it. ${truth} ${score}`
+      : winner.id === room.you ? `You won the round! ${score}`
+      : `${winner.name} won the round. ${mine?.correct ? "You were right, but slower." : truth} ${score}`;
+  } else {
+    const place = placeOf(msg.standings, room.you);
+    line = (mine?.correct ? `Correct! +${mine.points}.` : mine?.choice === "timeout" ? `No answer. ${truth}` : `Wrong. ${truth}`)
+      + ` You're ${ordinal(place)} of ${msg.standings.length}.`;
+  }
+  showResult(line + (msg.n < msg.total ? " Next round soon…" : ""));
+  announce(line);
+}
+
+// Clock post during a game. Party: your points and place. Head-to-head: rounds
+// won, yours first, and who you're playing.
+function renderStats() {
+  const roundLabel = `Round ${room.round}/${room.total}`;
+  if (room.mode === "duel") {
+    const them = room.standings.find((s) => s.id !== room.you);
+    setStats(roundLabel, duelScore(), "Against", them?.name ?? "–");
+  } else {
+    const place = placeOf(room.standings, room.you);
+    const mine = room.standings.find((s) => s.id === room.you)?.score ?? 0;
+    setStats(roundLabel, mine, "Place", place ? `${place}/${room.standings.length}` : "–");
+  }
+}
+
+// "2–1": your rounds won, then your opponent's.
+function duelScore() {
+  const me = room.standings.find((s) => s.id === room.you)?.score ?? 0;
+  const them = room.standings.find((s) => s.id !== room.you)?.score ?? 0;
+  return `${me}⁠–⁠${them}`;      // word joiners: never split across lines
+}
+
+// Place by score, ties sharing a place (1, 1, 3, ...). 0 if not in the standings.
+function placeOf(standings, id) {
+  const me = standings.find((s) => s.id === id);
+  return me ? 1 + standings.filter((s) => s.score > me.score).length : 0;
+}
+
+// Final scores: a podium card in front of the closed curtains.
+async function showFinal(msg) {
+  stopClock();
+  room.standings = msg.standings;
+  $("lobby").hidden = true;
+  showAnswers(false);
+  $("answers").hidden = true;
+  $("result").hidden = true;
+  const top = msg.standings[0];
+  const tie = msg.standings[1] && msg.standings[1].score === top?.score;
+  $("final-title").textContent = msg.mode === "duel"
+    ? (tie ? "It's a draw!" : top.id === room.you ? "You win!" : `${top.name} wins!`)
+    : (top?.id === room.you && !tie ? "You win!" : "Final scores");
+  $("podium").replaceChildren(...msg.standings.map((s) => {
+    const place = placeOf(msg.standings, s.id);
+    const item = el("li", place <= 3 ? `place-${place}` : "", "");
+    item.append(el("span", "podium-place", `${place}.`),
+      el("span", "podium-name", s.name + (s.id === room.you ? " (you)" : "")), el("span", "podium-score", String(s.score)));
+    return item;
+  }));
+  $("final-again").hidden = !isHost();
+  $("final-wait").hidden = isHost();
+  await setCurtains(false);
+  clearPieces();
+  $("final").hidden = false;
+}
+
+// --------------------------------------------------------------------------
+// Small helpers
+
+function ordinal(n) {
+  const s = ["th", "st", "nd", "rd"], v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
+
+async function copyInvite() {
+  const link = `${location.origin}${location.pathname}?room=${room.code}`;
+  try {
+    await navigator.clipboard.writeText(link);
+    $("copy-link").textContent = "Link copied!";
+  } catch {
+    $("copy-link").textContent = link;      // clipboard blocked: show it to copy by hand
+  }
+}
+
+function formError(msg) {
+  $("mp-error").textContent = msg;
+  $("mp-error").hidden = !msg;
+}
+
+function readName() {
+  try { return localStorage.getItem(NAME_KEY) || ""; } catch { return ""; }
+}

@@ -62,13 +62,25 @@ Approved for Phase 3, museum redesign (2026-11-16):
 | Speed bonus | A correct answer within 0.5 s of the clock starting adds +2 bonus points, within 1 s +1. A `+N` badge to the right of the streak number appears with the first bonus of a run (hidden before) and shows the run's total bonus. Points total = streak + bonus, shown in the end-of-run verdict. Best is the best points total (`localStorage`). "New best!" shows once per run, on the answer that first passes the record held at the start of the run, and not when there was no record. Timing is measured in the browser; only this device's best depends on it. Difficulty still follows the streak. |
 | Accessibility | Keys L / ← left, R / → right, B both, N neither; visible focus ring; focus moves to Next after the reveal; round start and verdict announced to screen readers; text contrast at least 4.5:1; buttons at least 44 px tall; image alt text neutral until the reveal, then title and artist. |
 
+Approved for Phase 4, multiplayer (2026-11-30):
+
+| Behavior | Counts as working |
+|---|---|
+| Rooms | From the start card a player with a nickname (up to 16 characters, remembered on the device) creates a **Party** or **Head-to-head** room and gets a 4-letter code (no I or O) and an invite link (`?room=CODE`). Others join with the code. Everyone plays on their own device. The first player is the host; if the host leaves, the next connected player is. |
+| Shared rounds | The room picks every pair (same tier ramp, by round number, no repeats in a game) and sends it to everyone. Players load it behind closed curtains; when all have loaded (or after 8 s) the curtains open and the 10 s clock runs. The answer stays on the server until the reveal, which shows the wall labels to everyone for 7 s, then the next round starts. |
+| Rounds | The host sets 1–50 rounds in the lobby (default 10). |
+| Party scoring | Up to 30 players; everyone plays every round. A correct answer scores 500–1000 points (1000 at once, 500 at the end of the clock), a wrong one 0. Each reveal shows your points and place; the end shows a podium (ties share a place). |
+| Head-to-head scoring | Exactly 2 players. The faster correct answer wins the round; if both are wrong, nobody does. Most round wins after the last round takes the match; equal is a draw. A third player is refused, and nobody can join once the match has started. |
+| Reconnect | A reload or dropped connection rejoins with the same score (player ID kept for the tab session); the page retries up to 8 times. A party can be joined mid-game. |
+| Multiplayer and stats | Multiplayer answers don't count toward the crowd stats, and there is no Report button. Nicknames exist only in the room. |
+
 Provisional, not yet specified: data-driven difficulty (Phase 4).
 
 ## Architecture
 
 ### Overview
 
-One Cloudflare Worker serves the game; a nightly GitHub Actions job grows the catalog.
+One Cloudflare Worker serves the game; multiplayer rooms are Durable Objects (`src/room.js`, one per room code, SQLite-backed as the Free plan requires, WebSocket hibernation); a GitHub Actions job grew the catalog (now run by hand only).
 
 ```
 Browser (public/: index.html, game.js, style.css, img/<id>.jpg)
@@ -107,7 +119,7 @@ Play → curtains closed → `POST /api/round` with streak and seen IDs (active 
 
 ### Structure rules
 
-- API logic only in `src/worker.js`. Presentation only in `public/`. Catalog changes only through `scripts/ingest.py`, never hand-written SQL.
+- Server code in `src/`: `worker.js` (solo API and routing), `room.js` (multiplayer rooms), `catalog.js` (pair picking and reveal rules shared by both). Presentation only in `public/`: `gallery.js` (shared screen pieces), `game.js` (solo), `party.js` (multiplayer). Catalog changes only through `scripts/ingest.py`, never hand-written SQL.
 - Schema changes are new files in `migrations/`, applied with `wrangler d1 migrations apply`.
 - Publish order is images live first, then rows. Always `git pull` before deploying by hand, because the nightly job commits images.
 - Images are hidden (`active = 0`), never deleted, so past rounds stay valid.

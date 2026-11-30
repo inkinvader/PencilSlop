@@ -54,6 +54,12 @@ Phase 3, museum redesign (approved 2026-11-16), with repeat avoidance and an acc
 21. [x] Deploy the speed bonus and the logo changes.
 22. [x] Hide images that can't be shown: `/api/missing` in play, plus a served-file check before every ingest (`--check-files`). Tested locally, then deployed.
 
+Phase 4, multiplayer (approved 2026-11-30): Party and Head-to-head, own devices, 1–50 rounds:
+
+23. [x] Room engine (Durable Object), shared catalog module, shared screen pieces; Head-to-head and Party on the page. Tested locally.
+24. [ ] Deploy and test live with simulated players.
+25. [ ] Developer: play a Party and a Head-to-head with real people, on phone and desktop.
+
 ## Testing and evidence
 
 2026-11-09, local (`wrangler dev`, local D1):
@@ -106,6 +112,12 @@ Phase 3, museum redesign (approved 2026-11-16), with repeat avoidance and an acc
 - Logo (Developer request): the eyes now mirror each other about the head's centre (x 210 and 330; the open eye was at 300). The open eye is now an empty socket with the pencil tip stabbed into it, and the cracks and sparks moved with it. Masters and served copies were updated together. The start-screen logo grew from 150 to 230 px (phone about 195 px), and the header mark from 36 to 42 px (phone 30 to 38) within the same header height, so artwork size is unchanged (460 / 272 px).
 - Logo, second pass (Developer request): cracks and sparks removed; teeth are now five separate white teeth (colors reversed from the dark bar); the pencil has no tip and comes out of the eye socket, with the socket widened to r 30 to fit the 52 px pencil and shaded fully dark inside so the buried end reads as deep. Checked in headless Edge at 300 px, 200 px and 44 px.
 - New logo (Developer's PS design, PNG): it is the master `branding/logo.png`. The served `logo.png` (480 px, 24 KB), `logo-mark.png` (192 px tall, 7 KB) and `favicon.png` (64 px) were built with a transparent background. The page now uses them instead of the SVGs. Checked on the start card and in the header in headless Edge; the layout is unchanged (art 460 / 272 px). The old SVG logo files are no longer used and were kept until the Developer decides.
+- Multiplayer (local, 2026-11-30):
+  - Server test over real WebSockets. Head-to-head, 3 rounds: each round went to the fastest correct answer, and a player who dropped in round 2 rejoined and kept his score. A third player was refused ("This match has already started") and an unknown room code was refused. Party, 10 players, 3 rounds: everyone got the same final standings; correct answers scored 809–984 by speed, wrong ones 0. In both, no message before a reveal contained the answer.
+  - Host-only settings: rounds set to 99 were ignored and set to 3 were kept; a non-host's change was ignored.
+  - Headless Edge, two separate browser sessions (desktop host, phone guest). Head-to-head: the guest joined with a lower-case code; only the host saw the Start controls; scores stayed in sync (1–0, then 1–1); the phone read "Top is AI"; the 1–1 ending showed "It's a draw!"; Play again returned both to the lobby. Party with 3 players: points and places updated per round; the podium showed 1978 / 922 / 0.
+  - Solo still works after the move to `gallery.js` (desktop 500 px, phone 307 px art).
+  - Fixed during testing: the duel score wrapped on phones ("0–" / "0"); tied players got different places; the taller start card was cut off at the top on desktop (cards are now centred on the screen and scroll inside when needed).
 - One report per device per image (local, headless Edge): a fresh device saw two Report buttons. Reporting one sent 1 report and remembered the image. A device that had reported every image saw "Already reported" (disabled) on both, and clicking sent nothing. Votes still sent their flags.
 - Developer hid every reported image and the remaining robot images (2026-11-17), all AI: 16 hidden with `--reject`, so their sources are blocked. That makes 22 hidden after the 6 removed by player reports. Afterwards no active image had reports and `--find-robots` matched 0 of 39. Active catalog: 225 human, 51 AI.
 - No robot subjects in new AI images (Developer request): new rule in `ingest.py`, plus a read-only `--find-robots` scan. The scan found 7 of the 56 active Commons AI images; "AIBRAIN" (a mechanical brain) was missed by the words and found by eye. Text such as "machine-generated" or "Midjourney Bot" does not trigger the rule.

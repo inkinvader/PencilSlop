@@ -8,6 +8,12 @@
     // Lets the Worker check that an image file really exists (see /api/missing).
     "binding": "ASSETS"
   },
+  // Multiplayer rooms (src/room.js): one Durable Object per room code. SQLite-backed,
+  // the only kind the Workers Free plan allows.
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
   "d1_databases": [
     {
       "binding": "DB",
