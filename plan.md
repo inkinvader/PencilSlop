@@ -57,7 +57,7 @@ Phase 3, museum redesign (approved 2026-11-16), with repeat avoidance and an acc
 Phase 4, multiplayer (approved 2026-11-30): Party and Head-to-head, own devices, 1–50 rounds:
 
 23. [x] Room engine (Durable Object), shared catalog module, shared screen pieces; Head-to-head and Party on the page. Tested locally.
-24. [ ] Deploy and test live with simulated players.
+24. [x] Deploy and test live with simulated players.
 25. [ ] Developer: play a Party and a Head-to-head with real people, on phone and desktop.
 
 ## Testing and evidence
@@ -112,6 +112,7 @@ Phase 4, multiplayer (approved 2026-11-30): Party and Head-to-head, own devices,
 - Logo (Developer request): the eyes now mirror each other about the head's centre (x 210 and 330; the open eye was at 300). The open eye is now an empty socket with the pencil tip stabbed into it, and the cracks and sparks moved with it. Masters and served copies were updated together. The start-screen logo grew from 150 to 230 px (phone about 195 px), and the header mark from 36 to 42 px (phone 30 to 38) within the same header height, so artwork size is unchanged (460 / 272 px).
 - Logo, second pass (Developer request): cracks and sparks removed; teeth are now five separate white teeth (colors reversed from the dark bar); the pencil has no tip and comes out of the eye socket, with the socket widened to r 30 to fit the 52 px pencil and shaded fully dark inside so the buried end reads as deep. Checked in headless Edge at 300 px, 200 px and 44 px.
 - New logo (Developer's PS design, PNG): it is the master `branding/logo.png`. The served `logo.png` (480 px, 24 KB), `logo-mark.png` (192 px tall, 7 KB) and `favicon.png` (64 px) were built with a transparent background. The page now uses them instead of the SVGs. Checked on the start card and in the header in headless Edge; the layout is unchanged (art 460 / 272 px). The old SVG logo files are no longer used and were kept until the Developer decides.
+- Multiplayer (live, 2026-11-30): deployed as `6313acf` with the ROOMS Durable Object binding. Against the live site, the simulated head-to-head (3 rounds, a reconnect, a refused third player, a refused unknown code) and the 10-player party passed every check. The live vote total stayed at 2,440. The page serves gallery.js, game.js and party.js, and the solo round endpoint still answers.
 - Multiplayer (local, 2026-11-30):
   - Server test over real WebSockets. Head-to-head, 3 rounds: each round went to the fastest correct answer, and a player who dropped in round 2 rejoined and kept his score. A third player was refused ("This match has already started") and an unknown room code was refused. Party, 10 players, 3 rounds: everyone got the same final standings; correct answers scored 809–984 by speed, wrong ones 0. In both, no message before a reveal contained the answer.
   - Host-only settings: rounds set to 99 were ignored and set to 3 were kept; a non-host's change was ignored.
