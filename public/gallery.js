@@ -120,6 +120,7 @@ function setAnswersEnabled(on) {
 
 function showAnswers(enabled) {
   $("result").hidden = true;
+  $("meters").hidden = true;                // the party answer meters belong to one reveal
   $("answers").hidden = false;
   setAnswersEnabled(enabled);
 }

@@ -6,6 +6,11 @@
 const NAME_KEY = "pencilslop-nickname";
 const RECONNECT_TRIES = 8;
 const MODE_TITLE = { party: "Party room", duel: "Head-to-head" };
+// Answer meters: each answer's plaque metal and symbol, as on the answer buttons.
+const METER_STYLE = {
+  left: { metal: "p-brass", symbol: "▲" }, both: { metal: "p-bronze", symbol: "◆" },
+  neither: { metal: "p-copper", symbol: "●" }, right: { metal: "p-pewter", symbol: "■" },
+};
 
 const room = {
   code: null, mode: null, you: null, ws: null, lobby: null,
@@ -246,7 +251,38 @@ function showRoundResult(msg) {
       + ` You're ${ordinal(place)} of ${msg.standings.length}.`;
   }
   showResult(line + (msg.n < msg.total ? " Next round soon…" : ""));
+  if (msg.mode === "party") showMeters(msg.results, msg.correctChoice);
   announce(line);
+}
+
+// Kahoot-style meters: one bar per answer, as tall as its share of the players,
+// in the same order as the answer buttons on this screen. The correct answer's bar
+// stays bright with a check mark; the others dim.
+function showMeters(results, correctChoice) {
+  const order = STACKED.matches ? ["left", "right", "both", "neither"] : ["left", "both", "neither", "right"];
+  const counts = Object.fromEntries(order.map((c) => [c, results.filter((r) => r.choice === c).length]));
+  const most = Math.max(1, ...Object.values(counts));
+  const meters = $("meters");
+  meters.replaceChildren(...order.map((choice) => {
+    const correct = choice === correctChoice;
+    const meter = el("div", `meter${correct ? " is-correct" : ""}`);
+    const bar = el("div", `meter-bar ${METER_STYLE[choice].metal}`);
+    bar.style.setProperty("--share", 0);
+    bar.dataset.share = counts[choice] / most;
+    const name = choice === "left" || choice === "right" ? sideName(choice) : choice === "both" ? "Both" : "Neither";
+    meter.append(el("span", "meter-count", `${counts[choice]}${correct ? " ✓" : ""}`), bar,
+      el("span", "meter-label", `${METER_STYLE[choice].symbol} ${name}`));
+    return meter;
+  }));
+  const silent = results.filter((r) => r.choice === "timeout").length;
+  if (silent) meters.append(el("span", "meter-none", `${silent} no answer`));
+  meters.setAttribute("aria-label", "Answers: " + order.map((c) => `${counts[c]} ${label(c)}`).join(", ")
+    + (silent ? `, ${silent} no answer` : "") + `. Correct: ${label(correctChoice)}.`);
+  meters.hidden = false;
+  // Grow the bars from zero on the next frame, so the height change animates.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    for (const bar of meters.querySelectorAll(".meter-bar")) bar.style.setProperty("--share", bar.dataset.share);
+  }));
 }
 
 // Clock post during a game. Party: your points and place. Head-to-head: rounds
