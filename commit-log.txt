@@ -1,3 +1,26 @@
+commit 4fbd7d46a77e70aef92f0076ac6790ea38443662
+Date:   2026-12-02 19:01:57 -0600
+Author: Niko Kahler
+
+Party: Kahoot-style answer meters after each round
+
+One bar per answer in that screen's button order and metal, sized by its
+share of the picks; the correct bar is bright with a check, others dim;
+"N no answer" for players who didn't answer. Desktop puts the result line
+beside the meters so the round still fits 800 px.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit aad0f439db5f6349c8ee16a5d01d836dab020500
+Date:   2026-12-02 18:44:26 -0600
+Author: Niko Kahler
+
+Export commit log for Phase 3-4 snapshot
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
 commit b2c24fb0ff2013f528e2378efb8e7ed3af1e9beb
 Date:   2026-12-02 18:44:22 -0600
 Author: Niko Kahler

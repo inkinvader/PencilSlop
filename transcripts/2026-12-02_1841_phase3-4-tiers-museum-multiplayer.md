@@ -980,3 +980,47 @@ yes
 ## Agent
 
 [Saved this transcript as `transcripts/2026-12-02_1841_phase3-4-tiers-museum-multiplayer.md`, exported the git log to `commit-log.txt`, and committed and pushed both.]
+
+## Developer
+
+i want the end of each round in the party mode to show meters like kahoot style to show the amount of people that guessed what
+
+## Agent
+
+[Proposed a spec: after each Party round, four bars (one per answer) show how many players picked it, the correct one marked with a ✓ and the others dimmed, plus a count of players who didn't answer. Head-to-head keeps its current reveal.]
+
+## Developer
+
+yes
+
+## Agent
+
+[Built the bars in `public/party.js` (`showMeters`), `public/index.html`, `public/gallery.js` and `public/style.css`. Bars follow each device's button order (phone: Top, Bottom, Both, Neither). On desktop the verdict sits beside the bars so the reveal fits an 800 px window. Tested locally with 3 browser players on desktop and phone: counts 1/1/1/0, ✓ on the correct bar, no bars in Head-to-head. Updated `spec.md` and `plan.md` (item 26).]
+
+## Developer
+
+yes (commit, push and deploy)
+
+## Agent
+
+[Committed `4fbd7d4` "Party: Kahoot-style answer meters after each round", pushed, deployed, and confirmed the live `party.js` contains `showMeters`.]
+
+The answer bars are live in Party mode: https://pencilslop.pencilslop.workers.dev
+
+## Developer
+
+ok now can i submit this for phase 4
+
+## Agent
+
+[Read the Deliverables section of `brief.md`.]
+
+Almost. The earlier snapshot (`aad0f43`) predates the answer bars, so the transcript and `commit-log.txt` are one step behind. Offered to update both, commit and push; then you download the ZIP from GitHub and submit it.
+
+## Developer
+
+commit and push the new stuff
+
+## Agent
+
+[Added this part of the session to the transcript, re-exported `commit-log.txt`, committed and pushed.]
