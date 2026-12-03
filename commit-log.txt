@@ -1,3 +1,400 @@
+commit b2c24fb0ff2013f528e2378efb8e7ed3af1e9beb
+Date:   2026-12-02 18:44:22 -0600
+Author: Niko Kahler
+
+Save Phase 3-4 transcript
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit ddd64c12cfb8a571c05511f91e8cfd28a92a12c1
+Date:   2026-11-30 16:38:36 -0600
+Author: Niko Kahler
+
+Plan: multiplayer live test evidence
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 6313acf85e8328515da6739a4c82c661ab5b740d
+Date:   2026-11-30 16:36:34 -0600
+Author: Niko Kahler
+
+Multiplayer: Party and Head-to-head rooms
+
+- src/room.js: one Durable Object per 4-letter room code (WebSocket
+  hibernation, SQLite-backed). Picks the pairs, keeps the answer until the
+  reveal, runs the clock with alarms, scores, handles reconnects.
+- Party: up to 30 players, 500-1000 points by speed, podium. Head-to-head:
+  2 players, the faster correct answer wins the round.
+- Host sets 1-50 rounds. Multiplayer answers don't touch the crowd stats.
+- src/catalog.js: pair picking and reveal rules shared by solo and rooms
+- public/gallery.js: screen pieces shared by game.js (solo) and party.js
+- spec, plan: multiplayer spec, checkpoints, local test evidence
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 8ead0ab7c12a10ad9398884c65286cf8bcc57102
+Date:   2026-11-29 15:16:21 -0600
+Author: Niko Kahler
+
+Stop nightly catalog growth; ingest runs by hand only
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit ecd1ef235513c391f8552126ca251bfab0614fa8
+Date:   2026-11-29 16:42:50 +0000
+Author: pencilslop-ingest[bot]
+
+Ingest: add 35 artwork images
+
+----------------------------------------
+commit 824ca98b691d2abe26a2dffd1a488e62de2da567
+Date:   2026-11-28 16:36:25 +0000
+Author: pencilslop-ingest[bot]
+
+Ingest: add 35 artwork images
+
+----------------------------------------
+commit 23cf7da6be5038d4a8ec38f2652d3962a8760886
+Date:   2026-11-27 17:50:15 +0000
+Author: pencilslop-ingest[bot]
+
+Ingest: add 35 artwork images
+
+----------------------------------------
+commit 5a5b209011a4c34ff8505ff8b7682ea5b8d7ca23
+Date:   2026-11-26 18:05:52 +0000
+Author: pencilslop-ingest[bot]
+
+Ingest: add 35 artwork images
+
+----------------------------------------
+commit 916ddebd6a31051dd2e2c5f5ed3d1a981c0e024b
+Date:   2026-11-25 18:25:01 +0000
+Author: pencilslop-ingest[bot]
+
+Ingest: add 35 artwork images
+
+----------------------------------------
+commit 0d5bb1aded40620ad03380c60ea88a2fa8b4627e
+Date:   2026-11-24 19:20:56 +0000
+Author: pencilslop-ingest[bot]
+
+Ingest: add 35 artwork images
+
+----------------------------------------
+commit f440670d540b7d424070d87058bd9af37d0036fb
+Date:   2026-11-23 19:48:55 +0000
+Author: pencilslop-ingest[bot]
+
+Ingest: add 35 artwork images
+
+----------------------------------------
+commit 48c67c8cb02c7476360f4158466fecb3c25e1eea
+Date:   2026-11-22 15:53:17 +0000
+Author: pencilslop-ingest[bot]
+
+Ingest: add 35 artwork images
+
+----------------------------------------
+commit 90db4c1d60bcdd2d53e96aeef97d76a11d90f71d
+Date:   2026-11-21 15:54:27 +0000
+Author: pencilslop-ingest[bot]
+
+Ingest: add 35 artwork images
+
+----------------------------------------
+commit de28baee75f8a914242e3faa4a5dd4dca29144e7
+Date:   2026-11-20 16:42:53 +0000
+Author: pencilslop-ingest[bot]
+
+Ingest: add 35 artwork images
+
+----------------------------------------
+commit 7a1a0e9647c7a78733835b8291059f40c6f7c8e6
+Date:   2026-11-19 17:01:44 +0000
+Author: pencilslop-ingest[bot]
+
+Ingest: add 35 artwork images
+
+----------------------------------------
+commit f56289412e33173173e7f837cb2a5fe792392def
+Date:   2026-11-18 16:55:15 +0000
+Author: pencilslop-ingest[bot]
+
+Ingest: add 35 artwork images
+
+----------------------------------------
+commit 2cce01c44eb23d7f28488ea5ea20c125faa19f28
+Date:   2026-11-17 17:21:01 +0000
+Author: pencilslop-ingest[bot]
+
+Ingest: add 35 artwork images
+
+----------------------------------------
+commit 4518da1088756e5e085fbfed566709cf94f0bc34
+Date:   2026-11-17 01:24:25 -0600
+Author: Niko Kahler
+
+One report per device per image
+
+The browser remembers which images it has reported and shows "Already
+reported" when one comes up again. Shares the vote memory helpers.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit cbaac9637f58fae6dfcd3290c6bda270c796493d
+Date:   2026-11-17 01:22:33 -0600
+Author: Niko Kahler
+
+Plan: record hiding of reported and robot images
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit fbb633e2819ee144cf9c09741c7c7079dcf049b1
+Date:   2026-11-17 01:17:43 -0600
+Author: Niko Kahler
+
+ingest: skip AI images with robot or machine subjects; --find-robots scan
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 210166ff53107e805ffb39c011a6a3ad9e0639d3
+Date:   2026-11-17 01:12:10 -0600
+Author: Niko Kahler
+
+Answer labels: "Both are AI", "Neither are AI"
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 4b4e4cba1759d49fb6394692ab3c9e33d859e87f
+Date:   2026-11-17 01:00:48 -0600
+Author: Niko Kahler
+
+One vote per device per image
+
+- The browser remembers which images it has voted on and flags repeats;
+  the Worker records the answer but adds no vote for a repeat
+- Migration 0004: rounds.left_counted / right_counted, so --void-rounds
+  subtracts only votes that were counted
+- No device identifier is sent or stored
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit e1ceb4c391029ada4a3c6980abea32181b0e3c40
+Date:   2026-11-17 00:50:45 -0600
+Author: Niko Kahler
+
+Phone: bigger paintings, answers between them, stats row at the top
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit f3f61a4500fbcefd9ed3e82a91261a6d078b89c7
+Date:   2026-11-17 00:46:19 -0600
+Author: Niko Kahler
+
+ingest: --void-rounds to remove test votes; 142 test votes removed
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 2f51c68f10c734c4683210c52a916e8a93b00113
+Date:   2026-11-17 00:41:33 -0600
+Author: Niko Kahler
+
+Ingest: add 6 artwork images
+
+----------------------------------------
+commit 8d75422881715b81e189e75f9e13c5a629e81595
+Date:   2026-11-17 00:41:04 -0600
+Author: Niko Kahler
+
+Reveal: no credit on AI images, "% got it right" for every image
+
+- AI images show only the verdict and the crowd result; licenses that require
+  attribution (CC BY, BY-SA) keep a small License link. The Worker no longer
+  sends titles or artists for uncredited AI images.
+- Crowd stat reads "X% of N players got it right" for both kinds
+- ingest: --set-own-tool to record the generator of the developer's images
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit babefab8dd06fbf06bf13bdfcc6fe2b2e59883cf
+Date:   2026-11-17 00:34:26 -0600
+Author: Niko Kahler
+
+Ingest: add 6 artwork images
+
+----------------------------------------
+commit 796d7b16308a91ba3f6fc27a868c4dc912a22741
+Date:   2026-11-17 00:34:15 -0600
+Author: Niko Kahler
+
+ingest: --add-own for the developer's own AI images
+
+Same normalization and image checks as fetched images; tier hard; credited to
+the PENCILSLOP developer with the generator in the AI evidence.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 849732e68f4c921053ceef4eee2f771e4c6476ee
+Date:   2026-11-17 00:24:22 -0600
+Author: Niko Kahler
+
+Nightly ingest: 20 human + 15 AI per run
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 3c95748d970bbeaac27255f1f5a93e87fc614e69
+Date:   2026-11-17 00:08:25 -0600
+Author: Niko Kahler
+
+Logo 1.5x in the clock post on desktop; Top/Bottom names on phones
+
+- Desktop: logo (75 px) above the streak, no header; artwork 460 -> 500 px
+- Phone: logo 66 px in the header; plaques, verdict and image descriptions
+  say Top / Bottom because the pieces are stacked
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit cda23bafed490e56880c0a68e280874f4e720a71
+Date:   2026-11-16 18:04:46 -0600
+Author: Niko Kahler
+
+Header: logo only, slightly bigger
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 5c53e54a1199c7d62683f713ebe009f411fdf7aa
+Date:   2026-11-16 18:01:22 -0600
+Author: Niko Kahler
+
+New logo: Developer's PS design
+
+- branding/logo.png is the master; served logo.png, logo-mark.png and
+  favicon.png are built from it with a transparent background
+- Page uses the PNGs for the start screen, header and browser tab
+- spec, plan: logo rules and evidence
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 69dfe87cb2cceb0231f669efde1f091663e31cd6
+Date:   2026-11-16 17:37:16 -0600
+Author: Niko Kahler
+
+Hide images that can't be shown
+
+- /api/missing: when an image fails to load, the Worker checks the deployed
+  file (ASSETS binding) and hides the image only if it is really gone
+- The page reports failed images and loads a different pair (up to 3 tries)
+  before opening the curtains
+- ingest: --check-files, also run before every ingest; remote checks the live
+  site over HTTP so an outdated checkout can't hide new images
+- spec, plan: rule and test evidence
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 9198bb765d8c4153a241ad67ca993d93ceb78799
+Date:   2026-11-16 17:32:04 -0600
+Author: Niko Kahler
+
+Logo: pencil buried in the eye, white teeth, no cracks or sparks
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 7d70bd81fd5cfc6bcd812b25d502ae7bb70707c7
+Date:   2026-11-16 17:28:48 -0600
+Author: Niko Kahler
+
+Speed bonus, logo eye fix, bigger logo
+
+- +2 for a correct answer within 0.5 s, +1 within 1 s; +N badge beside the
+  streak appears with the first bonus; points total = streak + bonus; best is
+  the best points total
+- Logo: eyes mirrored about the head's centre; the open eye is a socket with
+  the pencil stabbed into it (masters and served copies)
+- Bigger start-screen logo and header mark; hide the empty console bar on the
+  start screen
+- plan, spec: speed bonus spec, test evidence, two seed logo images hidden
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit fd734d80c00639e7f783b72af82ee6c6ee744669
+Date:   2026-11-16 17:10:35 -0600
+Author: Niko Kahler
+
+Museum redesign, no repeats within a run, accessibility pass
+
+- Gallery page: quartz wall, gold frames, velvet curtains that slide closed
+  between rounds, analog clock between the pieces (streak above / best below;
+  streak left / best right on phones), wall labels, metal answer plaques
+- Logo recolored to the museum palette (masters and served copies)
+- Worker skips images already shown in the run (seen IDs from the page)
+- Keyboard answers (L/R/B/N, arrows), focus handling, screen-reader
+  announcements, contrast >= 4.5:1
+- "New best!" only on the round that first passes the previous record
+- spec, plan: redesign spec, checkpoints, test evidence
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 54afc9b6eac89029f349ca1b6b0181b2c4a7e849
+Date:   2026-11-16 16:39:32 -0600
+Author: Niko Kahler
+
+Ingest: add 30 artwork images
+
+----------------------------------------
+commit 38ffec069979311bb03118226d23940d46f0ce8a
+Date:   2026-11-16 16:37:00 -0600
+Author: Niko Kahler
+
+Difficulty tiers: rule-based tiers, streak-based odds
+
+- ingest.py: tier by AIC popularity flags (human) and Commons upload year (AI);
+  nightly human picks rotate through the three tiers; --retier for existing images
+- Worker: each slot picks a tier with odds interpolated by the player's streak,
+  falling back to any tier when one is empty
+- Game page sends its streak with /api/round
+- spec, plan: Phase 3 tier spec, checkpoints, local test evidence; transcript
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 4de44f735a1808ba8abef8068e1597f015ea3f56
+Date:   2026-11-16 22:08:56 +0000
+Author: pencilslop-ingest[bot]
+
+Ingest: add 3 artwork images
+
+----------------------------------------
+commit 0de51a7a0fc86b46007c0aab94b85052c934f450
+Date:   2026-11-10 17:32:40 -0600
+Author: Niko Kahler
+
+Export commit log for Phase 2 snapshot
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
 commit a99cfaf769f3f9e038db49ec4ad549f07e27a836
 Date:   2026-11-10 17:32:40 -0600
 Author: Niko Kahler
