@@ -9,11 +9,12 @@
 //   open:    round 1 of the room's first game only: a COUNTDOWN_MS 3-2-1 first
 //            (Play again skips it); then the curtains open
 //            (CURTAIN_MS), then ROUND_SECONDS to answer
-//   reveal:  truth, credits and scores for REVEAL_MS, then the next round
+//   reveal:  truth, credits and scores until the host sends "next" (the next round,
+//            or the final scores after the last one)
 //
 // Messages (JSON). Page -> room:
 //   hello {playerId, name}   settings {rounds}   start   loaded {round}
-//   answer {round, choice}   again
+//   answer {round, choice}   next {round}   again
 // Room -> page:
 //   welcome {you}  lobby {...}  round {n, total, left, right, seconds}  go {n, countdownMs, msLeft}
 //   progress {answered, of}  reveal {...}  final {standings}  error {message}
@@ -32,7 +33,6 @@ const ROUND_SECONDS = 10;
 const CURTAIN_MS = 900;                      // must match CURTAIN_MS in public/gallery.js
 const GRACE_MS = 1500;                       // network allowance after the clock ends
 const LOAD_WAIT_MS = 8000;                   // longest wait for slow devices to load a pair
-const REVEAL_MS = 7000;                      // how long the reveal stays up
 const COUNTDOWN_MS = 3000;                   // 3-2-1 before the curtains first open
 const STREAK_FLAME = 3;                      // party: correct answers in a row that earn a flame
 const POINTS_MIN = 500;                      // party: a correct answer at the last moment
@@ -96,6 +96,10 @@ export class Room extends DurableObject {
       s.round = 0;
       s.seen = [];
       await this.startRound();
+    } else if (msg.type === "next" && isHost && s.phase === "reveal" && msg.round === s.round) {
+      // The host moves everyone on (the round number stops a double click skipping one).
+      if (s.round < s.rounds) await this.startRound();
+      else await this.finish();
     } else if (msg.type === "again" && isHost && s.phase === "final") {
       s.phase = "lobby";
       await this.save();
@@ -125,16 +129,12 @@ export class Room extends DurableObject {
     await this.playerLeft(ws);
   }
 
-  // Timed phase changes.
+  // Timed phase changes. The reveal has none: it waits for the host's "next".
   async alarm() {
     const s = await this.load();
     if (!s) return;
     if (s.phase === "loading") await this.openRound();
     else if (s.phase === "open") await this.endRound();
-    else if (s.phase === "reveal") {
-      if (s.round < s.rounds) await this.startRound();
-      else await this.finish();
-    }
   }
 
   // ------------------------------------------------------------------------
@@ -261,7 +261,7 @@ export class Room extends DurableObject {
     };
     await this.save();
     this.broadcast(s.last);
-    await this.ctx.storage.setAlarm(Date.now() + REVEAL_MS);
+    await this.ctx.storage.deleteAlarm();      // everyone answered early: drop the round's clock alarm
   }
 
   async finish() {

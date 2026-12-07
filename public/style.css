@@ -533,4 +533,20 @@ body {
 
   .intro { padding: 16px 18px 20px; }
   .intro h1 { font-size: 1.6rem; }
+
+  /* Start card on phones: compact enough to fit without scrolling (gallery.js
+     scales it down further on short screens). */
+  #start { padding: 12px 16px 16px; }
+  #start .hero-logo { width: auto; height: min(130px, 16vh); }
+  #start h1 { font-size: 1.4rem; margin: 6px 0 4px; }
+  #start > p { font-size: 0.9rem; line-height: 1.35; margin-bottom: 12px; }
+  #start .topic-picks { margin-top: 8px; gap: 5px; }
+  #start .fooling-link { margin-top: 8px; }
+  #start .together { margin-top: 12px; padding-top: 10px; gap: 8px; }
+  #start .together input { min-height: 40px; }
+  #start .plaque { min-height: 40px; }
+  /* Join sits inside the right end of the room-code box. */
+  .join-row { display: block; position: relative; }
+  .join-row input { width: 100%; padding-right: 92px; }
+  .join-row #join-btn { position: absolute; top: 4px; right: 4px; bottom: 4px; width: 80px; min-height: 0; }
 }

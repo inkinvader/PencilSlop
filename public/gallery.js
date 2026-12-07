@@ -29,6 +29,23 @@ if (!gallery.seen.size) for (const id of readIds(VOTED_KEY)) gallery.seen.add(id
 buildClockTicks();
 nameSides();
 STACKED.addEventListener("change", nameSides);
+// The topic buttons are added by game.js, so fit once everything has loaded.
+window.addEventListener("load", fitStartCard);
+window.addEventListener("resize", fitStartCard);
+
+// Phones: the start card shrinks (CSS zoom) to fit a short screen instead of
+// scrolling. Zoom scales the card's max-height too, so that limit is lifted while zoomed.
+function fitStartCard() {
+  const card = $("start");
+  card.style.zoom = "";
+  card.style.maxHeight = "";
+  if (!STACKED.matches || card.hidden) return;
+  const room = window.innerHeight - 24;          // the card's margin from the screen edges
+  if (card.scrollHeight > room) {
+    card.style.maxHeight = "none";
+    card.style.zoom = String(room / card.scrollHeight);
+  }
+}
 
 // Answers go to whichever mode is playing (set with answerTo).
 $("answers").addEventListener("click", (e) => {

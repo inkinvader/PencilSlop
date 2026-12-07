@@ -173,6 +173,9 @@ function showLobby(lobby) {
   $("lobby-wait").hidden = isHost();
   $("lobby-error").hidden = true;
 
+  // A new host mid-reveal (the old one left) gets the Next button.
+  if (lobby.phase === "reveal" && room.revealLine && !$("result").hidden) showRevealControls();
+
   const inLobby = lobby.phase === "lobby";
   $("lobby").hidden = !inLobby;
   if (inLobby) {
@@ -254,10 +257,26 @@ function showRoundResult(msg) {
     line = (mine?.correct ? `Correct! +${mine.points}.${flame}` : mine?.choice === "timeout" ? `No answer. ${truth}` : `Wrong. ${truth}`)
       + ` You're ${ordinal(place)} of ${msg.standings.length}.`;
   }
-  showResult(line + (msg.n < msg.total ? " Next round soon…" : ""));
+  room.revealLine = line;
+  showRevealControls();
   if (msg.mode === "party") showMeters(msg.results, msg.correctChoice, msg.streakFlame);
   announce(line);
 }
+
+// After a reveal the room waits for the host: the host gets the Next button,
+// everyone else a waiting note. Called again if the host changes meanwhile.
+function showRevealControls() {
+  const last = room.round >= room.total;
+  if (isHost()) showResult(room.revealLine, last ? "Final scores" : "Next round");
+  else showResult(`${room.revealLine} Waiting for the host…`);
+}
+
+// The host's Next button (shared with solo; game.js ignores it during a room).
+$("next-btn").addEventListener("click", () => {
+  if (gallery.onAnswer !== answer || !isHost()) return;
+  $("next-btn").hidden = true;               // one click; the room sends the next round
+  send({ type: "next", round: room.round });
+});
 
 // Kahoot-style meters: one bar per answer, as tall as its share of the players,
 // in the same order as the answer buttons on this screen. The correct answer's bar
