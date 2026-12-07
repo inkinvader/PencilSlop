@@ -83,13 +83,17 @@ export class Room extends DurableObject {
     const isHost = me === s.hostId;
 
     if (msg.type === "settings" && isHost && s.phase === "lobby") {
-      const rounds = Math.round(Number(msg.rounds));
-      if (rounds >= 1 && rounds <= MAX_ROUNDS) s.rounds = rounds;
+      if (msg.rounds !== undefined) {
+        const rounds = Math.round(Number(msg.rounds));
+        if (rounds >= 1 && rounds <= MAX_ROUNDS) s.rounds = rounds;
+      }
+      // Party host: "Play along" off makes their screen the big display (no answers, no score).
+      if (typeof msg.playAlong === "boolean" && s.mode === "party") s.presenterId = msg.playAlong ? null : me;
       await this.save();
       this.broadcastLobby();
     } else if (msg.type === "start" && isHost && (s.phase === "lobby" || s.phase === "final")) {
-      if (this.connectedIds().length < MIN_PLAYERS[s.mode]) {
-        return send(ws, { type: "error", message: `Head-to-head needs ${MIN_PLAYERS[s.mode]} players.` });
+      if (this.answeringIds().length < MIN_PLAYERS[s.mode]) {
+        return send(ws, { type: "error", message: s.mode === "duel" ? `Head-to-head needs ${MIN_PLAYERS.duel} players.` : "Someone needs to join to play (you're not playing along)." });
       }
       for (const p of Object.values(s.players)) { p.score = 0; p.wins = 0; p.streak = 0; }
       s.games = (s.games ?? 0) + 1;          // the 3-2-1 plays only in the room's first game
@@ -110,12 +114,13 @@ export class Room extends DurableObject {
       if (this.connectedIds().every((id) => s.current.loaded.includes(id))) await this.openRound();
     } else if (msg.type === "answer" && s.phase === "open" && msg.round === s.round) {
       const now = Date.now();
+      if (me === s.presenterId) return;      // the big screen doesn't answer
       if (!CHOICES.includes(msg.choice) || s.current.answers[me] || now < s.current.openAt || now > s.current.closeAt) return;
       // Time taken counts from when the curtains finish opening.
       const ms = Math.min(ROUND_SECONDS * 1000, Math.max(0, now - s.current.openAt - CURTAIN_MS));
       s.current.answers[me] = { choice: msg.choice, ms };
       await this.save();
-      const ids = this.connectedIds();
+      const ids = this.answeringIds();
       this.broadcast({ type: "progress", answered: ids.filter((id) => s.current.answers[id]).length, of: ids.length });
       if (ids.every((id) => s.current.answers[id])) await this.endRound();
     }
@@ -184,13 +189,19 @@ export class Room extends DurableObject {
     await this.save();
     this.broadcastLobby(ws);
     // Don't make everyone wait for someone who left.
+    const answering = ids.filter((p) => p !== s.presenterId);
     if (ids.length && s.phase === "loading" && ids.every((p) => s.current.loaded.includes(p))) await this.openRound();
-    if (ids.length && s.phase === "open" && ids.every((p) => s.current.answers[p])) await this.endRound();
+    if (answering.length && s.phase === "open" && answering.every((p) => s.current.answers[p])) await this.endRound();
   }
 
   connectedIds() {
     const ids = this.ctx.getWebSockets().map((ws) => ws.deserializeAttachment()?.id).filter(Boolean);
     return [...new Set(ids)];
+  }
+
+  // Connected players who answer and score (everyone but a presenting host).
+  answeringIds() {
+    return this.connectedIds().filter((id) => id !== this.s.presenterId);
   }
 
   // ------------------------------------------------------------------------
@@ -231,7 +242,7 @@ export class Room extends DurableObject {
     const s = this.s;
     if (s.phase !== "open") return;
     const { truth, answers } = s.current;
-    const results = Object.entries(s.players).map(([id, p]) => {
+    const results = Object.entries(s.players).filter(([id]) => id !== s.presenterId).map(([id, p]) => {
       const a = answers[id];
       const correct = a?.choice === truth;
       const points = correct ? Math.round(POINTS_MAX - (POINTS_MAX - POINTS_MIN) * (a.ms / (ROUND_SECONDS * 1000))) : 0;
@@ -299,6 +310,7 @@ export class Room extends DurableObject {
   standings() {
     const connected = this.connectedIds();
     return Object.entries(this.s.players)
+      .filter(([id]) => id !== this.s.presenterId)
       .map(([id, p]) => ({ id, name: p.name, score: p.score, connected: connected.includes(id) }))
       .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
   }
@@ -309,7 +321,7 @@ export class Room extends DurableObject {
     const connected = this.connectedIds().filter((id) => !leaving || id !== leaving.deserializeAttachment()?.id);
     this.broadcast({
       type: "lobby", code: s.code, mode: s.mode, phase: s.phase, rounds: s.rounds, maxRounds: MAX_ROUNDS,
-      hostId: s.hostId, minPlayers: MIN_PLAYERS[s.mode], maxPlayers: MAX_PLAYERS[s.mode],
+      hostId: s.hostId, presenterId: s.presenterId ?? null, minPlayers: MIN_PLAYERS[s.mode], maxPlayers: MAX_PLAYERS[s.mode],
       players: Object.entries(s.players)
         .map(([id, p]) => ({ id, name: p.name, score: p.score, connected: connected.includes(id) })),
     }, leaving);

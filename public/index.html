@@ -108,6 +108,10 @@
           <label class="field field-inline">Rounds
             <input id="rounds" type="number" min="1" max="50" value="10" inputmode="numeric">
           </label>
+          <!-- Party only: untick to use this screen as the big display (no answers, no score) -->
+          <label class="play-along" id="play-along-field"><input type="checkbox" id="play-along" checked> Play along
+            <span class="play-along-hint">Untick to show this screen on a projector or TV</span>
+          </label>
           <button class="brass-btn" id="room-start">Start</button>
         </div>
         <p class="lobby-wait" id="lobby-wait" hidden>Waiting for the host to start…</p>

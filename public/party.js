@@ -25,6 +25,7 @@ $("join-btn").addEventListener("click", () => joinRoom($("join-code").value));
 $("join-code").addEventListener("keydown", (e) => { if (e.key === "Enter") joinRoom($("join-code").value); });
 $("join-code").addEventListener("input", (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ""); });
 $("rounds").addEventListener("change", () => send({ type: "settings", rounds: Number($("rounds").value) }));
+$("play-along").addEventListener("change", () => send({ type: "settings", playAlong: $("play-along").checked }));
 $("room-start").addEventListener("click", () => send({ type: "start" }));
 $("final-again").addEventListener("click", () => send({ type: "again" }));
 $("lobby-leave").addEventListener("click", leaveRoom);
@@ -147,12 +148,17 @@ function isHost() {
   return room.lobby?.hostId === room.you;
 }
 
+// A Party host who unticked "Play along": this screen is the big display.
+function isPresenting() {
+  return !!room.you && room.lobby?.presenterId === room.you;
+}
+
 // The lobby card while waiting; between rounds it only updates the player list.
 function showLobby(lobby) {
   room.lobby = lobby;
   room.mode = lobby.mode;
   if (lobby.phase === "lobby" || !room.standings.length) {
-    room.standings = [...lobby.players].sort((a, b) => b.score - a.score);
+    room.standings = lobby.players.filter((p) => p.id !== lobby.presenterId).sort((a, b) => b.score - a.score);
   }
   $("lobby-title").textContent = MODE_TITLE[lobby.mode];
   $("room-code").textContent = lobby.code;
@@ -164,11 +170,14 @@ function showLobby(lobby) {
   list.replaceChildren(...lobby.players.map((p) => {
     const item = el("li", p.connected ? "" : "away", p.name);
     if (p.id === lobby.hostId) item.append(el("span", "tag", "host"));
+    if (p.id === lobby.presenterId) item.append(el("span", "tag", "big screen"));
     if (p.id === room.you) item.append(el("span", "tag", "you"));
     return item;
   }));
-  const here = lobby.players.filter((p) => p.connected).length;
+  const here = lobby.players.filter((p) => p.connected && p.id !== lobby.presenterId).length;
   $("host-controls").hidden = !isHost();
+  $("play-along-field").hidden = lobby.mode !== "party";
+  $("play-along").checked = !isPresenting();
   $("room-start").disabled = here < lobby.minPlayers;
   $("room-start").textContent = here < lobby.minPlayers ? `Waiting for ${lobby.minPlayers - here} more` : "Start";
   $("lobby-wait").hidden = isHost();
@@ -179,6 +188,7 @@ function showLobby(lobby) {
 
   const inLobby = lobby.phase === "lobby";
   $("lobby").hidden = !inLobby;
+  fitCard($("lobby"));                       // phones: shrink to fit as players join
   if (inLobby) {
     $("final").hidden = true;
     setStats("Players", here, "Rounds", lobby.rounds);
@@ -197,6 +207,7 @@ async function roundStarts(msg) {
   $("final").hidden = true;
   resetClock(msg.seconds);
   showAnswers(false);
+  if (isPresenting()) $("answers").hidden = true;
   renderStats();
   await setCurtains(false);
   clearPieces();
@@ -213,6 +224,11 @@ async function answersOpen(msg) {
   await setCurtains(true);
   if (msg.n !== room.round || room.answered) return;
   const secondsLeft = Math.max(0, (msg.msLeft - CURTAIN_MS) / 1000);
+  if (isPresenting()) {                      // the big screen shows the clock, not the buttons
+    showResult("Players are answering…");
+    startClock(secondsLeft, () => showResult("Time's up. Revealing…"), 10);
+    return;
+  }
   setAnswersEnabled(true);
   announce(`Round ${msg.n}. ${Math.ceil(secondsLeft)} seconds.`);
   startClock(secondsLeft, () => {
@@ -222,7 +238,7 @@ async function answersOpen(msg) {
 }
 
 function answer(choice) {
-  if (room.answered) return;
+  if (room.answered || isPresenting()) return;
   room.answered = true;
   stopClock();
   setAnswersEnabled(false);
@@ -231,7 +247,8 @@ function answer(choice) {
 }
 
 function progress(msg) {
-  if (room.answered) $("verdict").textContent = `Waiting for the others… ${msg.answered} of ${msg.of} answered`;
+  if (isPresenting()) $("verdict").textContent = `Players are answering… ${msg.answered} of ${msg.of} answered`;
+  else if (room.answered) $("verdict").textContent = `Waiting for the others… ${msg.answered} of ${msg.of} answered`;
 }
 
 // The reveal: wall labels for both pieces, then this player's result and place.
@@ -252,6 +269,10 @@ function showRoundResult(msg) {
     line = !winner ? `Nobody got it. ${truth} ${score}`
       : winner.id === room.you ? `You won the round! ${score}`
       : `${winner.name} won the round. ${mine?.correct ? "You were right, but slower." : truth} ${score}`;
+  } else if (isPresenting()) {
+    const right = msg.results.filter((r) => r.correct).length;
+    const leader = msg.standings[0];
+    line = `${truth} ${right} of ${msg.results.length} got it.` + (leader ? ` ${leader.name} leads with ${leader.score}.` : "");
   } else {
     const place = placeOf(msg.standings, room.you);
     const flame = mine?.streak >= msg.streakFlame ? ` 🔥${mine.streak} in a row!` : "";
@@ -322,6 +343,9 @@ function renderStats() {
   if (room.mode === "duel") {
     const them = room.standings.find((s) => s.id !== room.you);
     setStats(roundLabel, duelScore(), "Against", them?.name ?? "–");
+  } else if (isPresenting()) {
+    const leader = room.standings[0];
+    setStats(roundLabel, leader?.score ?? 0, "Leader", leader?.name ?? "–");
   } else {
     const place = placeOf(room.standings, room.you);
     const mine = room.standings.find((s) => s.id === room.you)?.score ?? 0;
