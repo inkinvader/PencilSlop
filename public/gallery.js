@@ -15,6 +15,8 @@ const MAX_REMEMBERED = 5000;            // keep each remembered ID list bounded
 // Most Fooling gallery. Votes cast before this list existed count as seen.
 const SEEN_KEY = "pencilslop-seen";
 const VOTED_KEY = "pencilslop-voted";
+// One report per device per image (solo and multiplayer).
+const REPORTED_KEY = "pencilslop-reported";
 
 const $ = (id) => document.getElementById(id);
 const gallery = {
@@ -24,6 +26,7 @@ const gallery = {
   leaveChecks: [],
 };
 gallery.seen = readIds(SEEN_KEY);
+gallery.reported = readIds(REPORTED_KEY);
 if (!gallery.seen.size) for (const id of readIds(VOTED_KEY)) gallery.seen.add(id);
 
 buildClockTicks();
@@ -224,7 +227,7 @@ function setStats(topLabel, topValue, bottomLabel, bottomValue) {
 // result, source link. AI images: verdict and crowd result only, plus a License
 // link when the server sends one (licenses that require attribution).
 // `report`: { imageId, reported (Set of reported IDs), send() -> ok, onReported() }
-// to show a Report button (solo play), or null for none (multiplayer).
+// to show a Report button (solo play, and the host in multiplayer), or null for none.
 function showReveal(side, img, report = null) {
   remember(gallery.seen, SEEN_KEY, imageId($(`${side}-img`).src));
   $(`${side}-piece`).classList.add(img.isAI ? "is-ai" : "is-human");
@@ -326,4 +329,29 @@ function announce(msg) {
 function showError(msg) {
   $("error").textContent = msg;
   $("error").hidden = !msg;
+}
+
+// Draw a link as a QR code (SVG squares) inside box and show it. Used by the room
+// lobby and the challenge popup. public/vendor/qrcode.js (MIT) computes the pattern
+// locally; nothing is sent anywhere. Returns false if the library didn't load.
+function drawQR(box, link) {
+  if (typeof qrcode !== "function") return false;
+  const qr = qrcode(0, "M");                 // smallest size that fits; medium error correction
+  qr.addData(link);
+  qr.make();
+  const n = qr.getModuleCount();
+  const quiet = 2;                           // blank border scanners need, in squares
+  let path = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) path += `M${c + quiet} ${r + quiet}h1v1h-1z`;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", `0 0 ${n + 2 * quiet} ${n + 2 * quiet}`);
+  svg.setAttribute("shape-rendering", "crispEdges");
+  const rect = document.createElementNS(svg.namespaceURI, "rect");
+  rect.setAttribute("width", "100%"); rect.setAttribute("height", "100%"); rect.setAttribute("fill", "#fff");
+  const dots = document.createElementNS(svg.namespaceURI, "path");
+  dots.setAttribute("d", path); dots.setAttribute("fill", "#1b1410");
+  svg.append(rect, dots);
+  box.replaceChildren(svg);
+  box.hidden = false;
+  return true;
 }

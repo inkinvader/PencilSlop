@@ -14,13 +14,13 @@
 //
 // Messages (JSON). Page -> room:
 //   hello {playerId, name}   settings {rounds}   start   loaded {round}
-//   answer {round, choice}   next {round}   again
+//   answer {round, choice}   next {round}   report {round, side} (host)   again
 // Room -> page:
 //   welcome {you}  lobby {...}  round {n, total, left, right, seconds}  go {n, countdownMs, msLeft}
 //   progress {answered, of}  reveal {...}  final {standings}  error {message}
 
 import { DurableObject } from "cloudflare:workers";
-import { pickPair, loadImages, correctChoiceFor, reveal, imagePath } from "./catalog.js";
+import { pickPair, loadImages, correctChoiceFor, reveal, imagePath, fileReport } from "./catalog.js";
 
 export const MODES = ["party", "duel"];      // duel = head-to-head
 export const ROOM_CODE = /^[A-Z]{4}$/;
@@ -97,6 +97,7 @@ export class Room extends DurableObject {
       }
       for (const p of Object.values(s.players)) { p.score = 0; p.wins = 0; p.streak = 0; }
       s.games = (s.games ?? 0) + 1;          // the 3-2-1 plays only in the room's first game
+      s.gameId = crypto.randomUUID();        // names this game's rounds in the reports table
       s.round = 0;
       s.seen = [];
       await this.startRound();
@@ -104,6 +105,17 @@ export class Room extends DurableObject {
       // The host moves everyone on (the round number stops a double click skipping one).
       if (s.round < s.rounds) await this.startRound();
       else await this.finish();
+    } else if (msg.type === "report" && isHost && s.phase === "reveal" && msg.round === s.round
+      && (msg.side === "left" || msg.side === "right")) {
+      // The host (playing along or not) flags an image from the revealed pair. The
+      // reports table keys on a `rounds` row, so the room's round gets one, marked
+      // choice "room" (no answer, no votes).
+      const roundId = `room-${s.gameId}-${s.round}`;
+      const imageId = msg.side === "left" ? s.current.left : s.current.right;
+      await this.env.DB.prepare(
+        "INSERT OR IGNORE INTO rounds (id, left_id, right_id, created_at, choice, answered_at, left_counted, right_counted) VALUES (?, ?, ?, ?, 'room', ?, 0, 0)"
+      ).bind(roundId, s.current.left, s.current.right, Date.now(), Date.now()).run();
+      await fileReport(this.env, roundId, imageId);
     } else if (msg.type === "again" && isHost && s.phase === "final") {
       s.phase = "lobby";
       await this.save();

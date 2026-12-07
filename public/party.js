@@ -261,8 +261,17 @@ function showRoundResult(msg) {
   room.total = msg.total;
   room.standings = msg.standings;
   renderStats();
-  showReveal("left", msg.left);
-  showReveal("right", msg.right);
+  // The host (playing along or not) can report an image; other players can't, so a
+  // room can't stack reports on one image.
+  for (const side of ["left", "right"]) {
+    const id = imageId($(`${side}-img`).src);
+    showReveal(side, msg[side], isHost() ? {
+      imageId: id,
+      reported: gallery.reported,
+      send: () => { send({ type: "report", round: msg.n, side }); return room.ws?.readyState === WebSocket.OPEN; },
+      onReported: () => remember(gallery.reported, REPORTED_KEY, id),
+    } : null);
+  }
   const mine = msg.results.find((r) => r.id === room.you);
   const truth = `The answer was "${label(msg.correctChoice)}".`;
   let line;
@@ -431,29 +440,11 @@ function inviteLink() {
   return `${location.origin}${location.pathname}?room=${room.code}`;
 }
 
-// The invite link as a QR code in the lobby, drawn as SVG squares
-// (public/vendor/qrcode.js, MIT, computes the pattern locally; nothing is sent anywhere).
+// The invite link as a QR code in the lobby (drawQR is in gallery.js).
 function showRoomQR(code) {
   const box = $("room-qr");
-  if (box.dataset.code === code || typeof qrcode !== "function") return;
-  const qr = qrcode(0, "M");                 // smallest size that fits; medium error correction
-  qr.addData(inviteLink());
-  qr.make();
-  const n = qr.getModuleCount();
-  const quiet = 2;                           // blank border scanners need, in squares
-  let path = "";
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) path += `M${c + quiet} ${r + quiet}h1v1h-1z`;
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", `0 0 ${n + 2 * quiet} ${n + 2 * quiet}`);
-  svg.setAttribute("shape-rendering", "crispEdges");
-  const rect = document.createElementNS(svg.namespaceURI, "rect");
-  rect.setAttribute("width", "100%"); rect.setAttribute("height", "100%"); rect.setAttribute("fill", "#fff");
-  const dots = document.createElementNS(svg.namespaceURI, "path");
-  dots.setAttribute("d", path); dots.setAttribute("fill", "#1b1410");
-  svg.append(rect, dots);
-  box.replaceChildren(svg);
-  box.dataset.code = code;
-  box.hidden = false;
+  if (box.dataset.code === code) return;
+  if (drawQR(box, inviteLink())) box.dataset.code = code;
 }
 
 async function copyInvite() {

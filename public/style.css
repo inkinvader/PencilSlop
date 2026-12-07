@@ -438,6 +438,23 @@ body {
 .result { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; }
 /* "Challenge a friend" after a solo run: a gold-edged flag beside Play again. */
 .share-run { border-color: var(--gold-dark); font-weight: 700; }
+/* Challenge popup: centred card over a dimmed page */
+.share-box {
+  width: min(92vw, 340px); padding: 18px 20px 16px; text-align: center;
+  background: var(--label); color: var(--ink);
+  border: 3px solid var(--gold); outline: 1px solid var(--gold-dark); border-radius: 6px;
+}
+.share-box::backdrop { background: rgba(20, 12, 8, 0.55); }
+.share-box h2 { margin: 0 0 4px; font-family: var(--serif); font-size: 1.3rem; }
+.share-pitch { margin: 0 0 12px; color: var(--muted); font-size: 0.9rem; }
+.share-box .share-qr { width: 180px; height: 180px; margin-bottom: 12px; }
+.share-link-row input {
+  width: 100%; box-sizing: border-box; padding: 6px 8px; margin-bottom: 12px;
+  font: 0.85rem var(--sans); color: var(--ink); background: #fff;
+  border: 1px solid #b9ad9a; border-radius: 4px;
+}
+.share-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
+.share-actions .brass-btn { padding: 8px 22px; font-size: 1rem; }
 .challenge-banner { margin: 0 auto 12px; padding: 8px 12px; max-width: 340px; border: 1px solid var(--gold-dark); border-radius: 6px; background: #fbf3dc; font-weight: 700; }
 /* Party reveal meters: one bar per answer, height = share of the most-picked answer. */
 /* Desktop: the meters sit beside the result line (the round must fit 800 px tall); phones stack them. */

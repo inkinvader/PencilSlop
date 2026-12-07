@@ -163,6 +163,22 @@
     <!-- Screen-reader announcements (round start, verdict) -->
     <p class="sr-only" id="announce" role="status" aria-live="polite"></p>
     <p id="error" class="error" role="alert" hidden></p>
+
+    <!-- Solo, "Challenge a friend": the run's link and its QR code (game.js) -->
+    <dialog class="share-box" id="share-box" aria-labelledby="share-title">
+      <h2 id="share-title">Challenge a friend</h2>
+      <p class="share-pitch" id="share-pitch"></p>
+      <div class="room-qr share-qr" id="share-qr" role="img" aria-label="QR code that opens this challenge link"></div>
+      <label class="share-link-row">
+        <span class="sr-only">Challenge link</span>
+        <input id="share-link" type="text" readonly>
+      </label>
+      <div class="share-actions">
+        <button class="brass-btn" id="share-copy">Copy link</button>
+        <button class="flag" id="share-native" hidden>Share…</button>
+        <button class="flag" id="share-close">Close</button>
+      </div>
+    </dialog>
   </main>
 
   <script src="vendor/qrcode.js"></script>

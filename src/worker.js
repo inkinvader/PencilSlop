@@ -19,7 +19,7 @@
 //   POST /api/rooms   { mode }            -> { code }   create a party or head-to-head room
 //   GET  /api/rooms/CODE/ws               -> WebSocket into that room
 
-import { pickPair, loadImages, correctChoiceFor, reveal, imagePath } from "./catalog.js";
+import { pickPair, loadImages, correctChoiceFor, reveal, imagePath, fileReport } from "./catalog.js";
 import { Room, MODES, ROOM_CODE } from "./room.js";
 import { topicMatches, TOPIC_MAX_CHARS } from "./topics.js";
 
@@ -27,7 +27,6 @@ export { Room };   // the Durable Object class must be exported by the main modu
 
 const ROUND_SECONDS = 10;
 const GRACE_MS = 3000;                 // allowance for network latency on the timer
-const REPORTS_TO_HIDE = 3;             // an image with this many reports stops being served
 const MAX_SEEN = 300;                  // most image IDs a run can ask to skip
 const MAX_TOPIC_IDS = 120;             // topics.js returns at most 60 of each kind
 const CHOICES = ["left", "right", "both", "neither", "timeout"];
@@ -163,9 +162,8 @@ async function answer(request, env) {
   });
 }
 
-// A player flags an image as unfair (watermark, text, mislabeled...). Only images
-// from a round that has been answered can be reported, once per image per round.
-// At REPORTS_TO_HIDE reports the image stops being served.
+// Solo report (rules in catalog.js fileReport). Only images from a round that has
+// been answered can be reported.
 async function report(request, env) {
   const { roundId, side } = await request.json().catch(() => ({}));
   if (typeof roundId !== "string" || (side !== "left" && side !== "right")) {
@@ -176,17 +174,8 @@ async function report(request, env) {
   if (round.choice === null) return json({ error: "Answer the round first" }, 409);
 
   const imageId = side === "left" ? round.left_id : round.right_id;
-  const inserted = await env.DB.prepare(
-    "INSERT OR IGNORE INTO reports (round_id, image_id, created_at) VALUES (?, ?, ?)"
-  ).bind(roundId, imageId, Date.now()).run();
-  if (inserted.meta.changes === 0) return json({ ok: true, duplicate: true });
-
-  await env.DB.prepare(
-    `UPDATE images SET reports = reports + 1,
-       active = CASE WHEN reports + 1 >= ? THEN 0 ELSE active END
-     WHERE id = ?`
-  ).bind(REPORTS_TO_HIDE, imageId).run();
-  return json({ ok: true });
+  const counted = await fileReport(env, roundId, imageId);
+  return json(counted ? { ok: true } : { ok: true, duplicate: true });
 }
 
 // The page couldn't load an image. The Worker checks the deployed file itself, so

@@ -7,8 +7,7 @@
 
 const BEST_KEY = "pencilslop-best";
 // One vote and one report per device per image: the browser remembers the image IDs
-// (VOTED_KEY, readIds and remember are in gallery.js).
-const REPORTED_KEY = "pencilslop-reported";
+// (VOTED_KEY, REPORTED_KEY, readIds and remember are in gallery.js).
 const LOAD_ATTEMPTS = 3;                // pairs to try when an image fails to load
 // Speed bonus for a correct answer, by time since the clock started (first match wins).
 // Points total = streak + bonus. Best is the best points total.
@@ -25,7 +24,6 @@ const solo = {
   bestAtStart: 0,             // best when this run began; "New best!" shows once, on passing it
   pair: [],                   // image IDs of the current round [left, right]
   voted: readIds(VOTED_KEY),        // images this device has already voted on
-  reported: readIds(REPORTED_KEY),  // images this device has already reported
   roundIds: [],               // this run's played rounds, in order (to save it as a challenge)
   shareLink: null,            // this run's challenge link, once made
   // Playing a friend's challenge link: { id, who, points, topic }; Play again retries it.
@@ -178,9 +176,9 @@ async function submit(choice) {
   for (const [i, side] of ["left", "right"].entries()) {
     showReveal(side, res[side], {
       imageId: solo.pair[i],
-      reported: solo.reported,
+      reported: gallery.reported,
       send: () => api("/api/report", { roundId, side }, { quiet: true }),
-      onReported: () => remember(solo.reported, REPORTED_KEY, solo.pair[i]),
+      onReported: () => remember(gallery.reported, REPORTED_KEY, solo.pair[i]),
     });
   }
 
@@ -235,28 +233,43 @@ function countsForBest() {
 // --------------------------------------------------------------------------
 // Challenge links: a finished run saved on the server, played by a friend.
 
-// Save this run (once) and share its link: the share sheet on phones, else copy.
+// Save this run (once), then open a popup with its link, a QR code, Copy, and
+// (where the browser has one) the system share sheet.
 async function shareRun() {
   const btn = $("share-run");
   if (!solo.shareLink) {
     btn.textContent = "Making link…";
     const name = $("nickname").value.trim();
     const res = await api("/api/challenge", { roundIds: solo.roundIds, bonus: solo.bonus, name, topic: !countsForBest() }, { quiet: true });
+    btn.textContent = "Challenge a friend";
     if (!res) { btn.textContent = "Couldn't make a link. Try again"; return; }
     solo.shareLink = `${location.origin}${location.pathname}?challenge=${res.id}`;
   }
-  const text = `I scored ${points()} on PENCILSLOP. Can you beat me?`;
-  if (STACKED.matches && navigator.share) {
-    try { await navigator.share({ title: "PENCILSLOP challenge", text, url: solo.shareLink }); btn.textContent = "Challenge a friend"; return; }
-    catch (err) { if (err.name === "AbortError") { btn.textContent = "Challenge a friend"; return; } }
-  }
+  $("share-pitch").textContent = `You scored ${points()}. Send this link or let a friend scan the code.`;
+  $("share-link").value = solo.shareLink;
+  drawQR($("share-qr"), solo.shareLink);
+  $("share-copy").textContent = "Copy link";
+  $("share-native").hidden = !navigator.share;
+  $("share-box").showModal();
+  $("share-link").select();
+}
+
+$("share-copy").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(solo.shareLink);
-    btn.textContent = "Link copied!";
+    $("share-copy").textContent = "Copied!";
   } catch {
-    btn.textContent = solo.shareLink;          // clipboard blocked: show it to copy by hand
+    $("share-link").select();                  // clipboard blocked: leave it selected to copy by hand
+    $("share-copy").textContent = "Press Ctrl+C";
   }
-}
+});
+$("share-native").addEventListener("click", () => {
+  navigator.share({ title: "PENCILSLOP challenge", text: `I scored ${points()} on PENCILSLOP. Can you beat me?`, url: solo.shareLink })
+    .catch(() => {});                          // cancelled or unavailable: the popup stays open
+});
+$("share-close").addEventListener("click", () => $("share-box").close());
+// Clicking the dimmed area outside the card closes it too.
+$("share-box").addEventListener("click", (e) => { if (e.target === $("share-box")) $("share-box").close(); });
 
 // A challenge link (?challenge=ID): show who to beat on the start card; Play plays
 // their pairs. The topic buttons are hidden (the logo/Menu goes back to a normal start).

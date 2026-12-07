@@ -112,3 +112,21 @@ export function reveal(img) {
 }
 
 export const imagePath = (id) => `/img/${id}.jpg`;
+
+// A player flags an image as unfair (watermark, text, mislabeled...): solo through
+// /api/report, multiplayer through the room. One report per image per round (the
+// browser also allows one per device); at REPORTS_TO_HIDE reports the image stops
+// being served. `roundId` must be a row in `rounds`. Returns false for a repeat.
+const REPORTS_TO_HIDE = 3;
+export async function fileReport(env, roundId, imageId) {
+  const inserted = await env.DB.prepare(
+    "INSERT OR IGNORE INTO reports (round_id, image_id, created_at) VALUES (?, ?, ?)"
+  ).bind(roundId, imageId, Date.now()).run();
+  if (inserted.meta.changes === 0) return false;
+  await env.DB.prepare(
+    `UPDATE images SET reports = reports + 1,
+       active = CASE WHEN reports + 1 >= ? THEN 0 ELSE active END
+     WHERE id = ?`
+  ).bind(REPORTS_TO_HIDE, imageId).run();
+  return true;
+}
