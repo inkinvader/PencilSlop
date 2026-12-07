@@ -97,6 +97,11 @@
         <h1 id="lobby-title">Party room</h1>
         <p class="room-code-label">Room code</p>
         <p class="room-code" id="room-code">----</p>
+        <!-- The invite link as a QR code (party.js); scanning opens the game with the code filled in -->
+        <figure class="room-qr-wrap">
+          <div class="room-qr" id="room-qr" role="img" aria-label="QR code that opens this room's invite link" hidden></div>
+          <figcaption>Scan to join</figcaption>
+        </figure>
         <button class="flag" id="copy-link">Copy invite link</button>
         <ul class="player-list" id="player-list"></ul>
         <div id="host-controls" hidden>
@@ -152,6 +157,7 @@
     <p id="error" class="error" role="alert" hidden></p>
   </main>
 
+  <script src="vendor/qrcode.js"></script>
   <script src="gallery.js"></script>
   <script src="game.js"></script>
   <script src="party.js"></script>

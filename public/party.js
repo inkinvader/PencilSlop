@@ -156,6 +156,7 @@ function showLobby(lobby) {
   }
   $("lobby-title").textContent = MODE_TITLE[lobby.mode];
   $("room-code").textContent = lobby.code;
+  showRoomQR(lobby.code);
   $("rounds").max = lobby.maxRounds;
   if (document.activeElement !== $("rounds")) $("rounds").value = lobby.rounds;
 
@@ -376,8 +377,38 @@ function ordinal(n) {
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
 
+// The link that opens this page with the room code filled in.
+function inviteLink() {
+  return `${location.origin}${location.pathname}?room=${room.code}`;
+}
+
+// The invite link as a QR code in the lobby, drawn as SVG squares
+// (public/vendor/qrcode.js, MIT, computes the pattern locally; nothing is sent anywhere).
+function showRoomQR(code) {
+  const box = $("room-qr");
+  if (box.dataset.code === code || typeof qrcode !== "function") return;
+  const qr = qrcode(0, "M");                 // smallest size that fits; medium error correction
+  qr.addData(inviteLink());
+  qr.make();
+  const n = qr.getModuleCount();
+  const quiet = 2;                           // blank border scanners need, in squares
+  let path = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) path += `M${c + quiet} ${r + quiet}h1v1h-1z`;
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", `0 0 ${n + 2 * quiet} ${n + 2 * quiet}`);
+  svg.setAttribute("shape-rendering", "crispEdges");
+  const rect = document.createElementNS(svg.namespaceURI, "rect");
+  rect.setAttribute("width", "100%"); rect.setAttribute("height", "100%"); rect.setAttribute("fill", "#fff");
+  const dots = document.createElementNS(svg.namespaceURI, "path");
+  dots.setAttribute("d", path); dots.setAttribute("fill", "#1b1410");
+  svg.append(rect, dots);
+  box.replaceChildren(svg);
+  box.dataset.code = code;
+  box.hidden = false;
+}
+
 async function copyInvite() {
-  const link = `${location.origin}${location.pathname}?room=${room.code}`;
+  const link = inviteLink();
   try {
     await navigator.clipboard.writeText(link);
     $("copy-link").textContent = "Link copied!";

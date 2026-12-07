@@ -335,6 +335,11 @@ body {
 
 .room-code-label { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
 .room-code { margin: 0 0 6px; font-family: var(--serif); font-size: 3rem; font-weight: 700; letter-spacing: 0.25em; }
+/* Invite QR code under the room code, framed like a small picture. */
+.room-qr-wrap { margin: 0 auto 10px; }
+.room-qr { width: 132px; height: 132px; margin: 0 auto; padding: 4px; background: #fff; border: 3px solid var(--gold); outline: 1px solid var(--gold-dark); }
+.room-qr svg { display: block; width: 100%; height: 100%; }
+.room-qr-wrap figcaption { margin-top: 4px; font-size: 0.75rem; font-weight: 700; color: var(--muted); }
 .player-list {
   list-style: none; margin: 14px 0; padding: 0;
   display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
