@@ -70,7 +70,8 @@ Phase 5, final features (approved 2026-12-06):
 31. [x] Deploy (migration 0005 first), check live. 2026-12-06: migration confirmed remote; live /api/topic "the sea" 3.3 s on first search (embeds catalog), "cats" 0.3 s after, "AI generated" refused; /api/fooling on a fresh device: 30 entries, 0 found, nothing leaked. No live votes cast.
 32. [x] Back to the menu from anywhere (Developer, 2026-12-06: a topic or mode couldn't be left without losing on purpose). The logo, labelled "◂ Menu", reloads to the start screen; it asks first only if a streak or a room would be lost. Phone bonus badge no longer overlaps the clock.
 33. [x] Most Fooling: top 10, AI images only (Developer, 2026-12-06: mixed top 30 fell below 50% fooled fast).
-34. [ ] Developer: play-test the new features (topic runs, gallery, party countdown and flame).
+34. [x] Topic buttons (10, pick several, then Play); 3-2-1 only before a room's first game, not solo or Play again (Developer, 2026-12-07).
+35. [ ] Developer: play-test the new features (topic runs, gallery, party countdown and flame).
 
 ## Testing and evidence
 
@@ -162,3 +163,8 @@ None yet (first review at the end of Phase 3).
 - Back to the menu (desktop and phone): mid topic run at streak 1, the logo asked "Leave this run? Your streak of 1 ends here."; Cancel stayed in the run, OK returned to the start card with the Topic field empty. After a lost run it returned without asking. Mid party game it asked "Leave room PVDS?" and returned with ?room= gone. Party countdown/flame test rerun: unchanged.
 - Phone bonus badge at 320 and 390 px, streaks 3/12/104 with bonuses +6/+14/+28: no overlap with the clock (it overlapped from 2-digit streaks before).
 - Most Fooling now AI only: local catalog has 9 AI images with 5+ votes, all shown curtained, 100% to 33% fooled.
+
+2026-12-07, topic buttons and solo countdown (local `wrangler dev`; headless Edge, desktop and phone):
+- Topic choice: 25 candidate topics run against the live /api/topic (no votes), matches mapped to titles from a read-only export. Animals, food, music, angels, winter: 0–1 on-topic AI images. Best AI side: ruins ~6, city ~5, space ~5 (but ~2 human), forest 4, the sea ~4, war 3; portraits, flowers, ships, night ~2.
+- Clicking "city": 3, 2, 1 shown, answers after 4.5 s, clock post "Topic: city". Next: no countdown (1.9 s). Play again: 3, 2, 1 again. Plain Play: 3, 2, 1, Best shown. Same on phone. Party test rerun after moving the countdown into gallery.js: unchanged.
+- Revised the same day (Developer): topic buttons toggle instead of starting the run. Picking ruins, city, forest, then forest again left ruins and city grey (on) and forest off; Play started at once with no countdown (1.4 s), clock post "Topic: ruins, city", rounds showed e.g. "Pastoral Landscape with Ruins"; Play again kept both topics, no countdown. Plain Play: no countdown. Party (1 round): first game 3, 2, 1 (4.1 s); Play again, then Start: no countdown (1.0 s). Desktop and phone.

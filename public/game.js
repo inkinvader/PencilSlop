@@ -13,6 +13,9 @@ const LOAD_ATTEMPTS = 3;                // pairs to try when an image fails to l
 // Speed bonus for a correct answer, by time since the clock started (first match wins).
 // Points total = streak + bonus. Best is the best points total.
 const SPEED_BONUS = [{ withinMs: 500, points: 2 }, { withinMs: 1000, points: 1 }];
+// Topic buttons above Play (pick any number, then Play): subjects with matching
+// human AND AI images in the catalog (checked against the live catalog 2026-12-07).
+const TOPIC_PICKS = ["ruins", "city", "forest", "the sea", "war", "space", "portraits", "flowers", "ships", "night"];
 
 const solo = {
   streak: 0, best: readBest(), roundId: null, seconds: 10, clockStart: 0,
@@ -31,30 +34,44 @@ gallery.leaveChecks.push(() => (gallery.onAnswer === submit && !solo.runOver && 
   ? `Leave this run? Your streak of ${solo.streak} ends here.` : null));
 $("start-btn").addEventListener("click", startRun);
 $("topic").addEventListener("keydown", (e) => { if (e.key === "Enter") startRun(); });
+// Topic buttons toggle on and off; Play starts a run mixing every picked topic
+// and the typed one.
+for (const pick of TOPIC_PICKS) {
+  const btn = document.createElement("button");
+  btn.className = "topic-pick";
+  btn.textContent = pick;
+  btn.setAttribute("aria-pressed", "false");
+  btn.addEventListener("click", () => btn.setAttribute("aria-pressed", String(btn.getAttribute("aria-pressed") !== "true")));
+  $("topic-picks").append(btn);
+}
 $("next-btn").addEventListener("click", () => {
   if (gallery.onAnswer !== submit) return;           // the button belongs to solo play
   solo.runOver ? startRun() : nextRound();
 });
 
-// A run, or a topic run if the start card's Topic field has text (Play again keeps
-// the topic). Topic runs never change the best score: their images aren't the
+// A run, or a topic run if topics are picked or typed on the start card (Play again
+// keeps them). Topic runs never change the best score: their images aren't the
 // usual difficulty mix.
 async function startRun() {
   if (solo.busy) return;
-  const label = $("topic").value.trim();
-  if (!label) solo.topic = null;
+  const typed = $("topic").value.trim();
+  const topics = [...document.querySelectorAll(".topic-pick[aria-pressed=true]")].map((b) => b.textContent);
+  if (typed && !topics.includes(typed)) topics.push(typed);
+  const label = topics.join(", ");
+  if (!topics.length) solo.topic = null;
   else if (solo.topic?.label !== label) {
     solo.busy = true;
     $("start-btn").textContent = "Finding images…";
-    const res = await fetch("/api/topic", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ topic: label }) })
-      .then((r) => r.json()).catch(() => ({ error: "Couldn't search right now. Try again." }));
-    const found = res.topicIds ? res : null;
+    const results = await Promise.all(topics.map((topic) =>
+      fetch("/api/topic", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ topic }) })
+        .then((r) => r.json()).catch(() => ({ error: "Couldn't search right now. Try again." }))));
     $("start-btn").textContent = "Play";
     solo.busy = false;
-    $("topic-error").textContent = found ? "" : res.error;
-    $("topic-error").hidden = !!found;
-    if (!found) return;
-    solo.topic = { label, ids: found.topicIds };
+    const failed = results.findIndex((res) => !res.topicIds);
+    $("topic-error").textContent = failed < 0 ? "" : `"${topics[failed]}": ${results[failed].error}`;
+    $("topic-error").hidden = failed < 0;
+    if (failed >= 0) return;
+    solo.topic = { label, ids: mergeTopics(results.map((res) => res.topicIds)) };
   }
   document.activeElement?.blur();    // keyboard answers go to the game, not the Topic field
   answerTo(submit);
@@ -68,6 +85,16 @@ async function startRun() {
   $("bonus").hidden = true;          // appears only once a bonus is earned
   $("start").hidden = true;
   nextRound();
+}
+
+// Several topics: take each list's closest image in turn, so every topic is
+// represented near the front (the server uses the first 120 IDs).
+function mergeTopics(lists) {
+  const merged = new Set();
+  for (let i = 0; lists.some((list) => i < list.length); i++) {
+    for (const list of lists) if (i < list.length) merged.add(list[i]);
+  }
+  return [...merged];
 }
 
 async function nextRound() {

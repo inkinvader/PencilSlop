@@ -6,7 +6,8 @@
 // Phases: lobby -> (loading -> open -> reveal) x rounds -> final -> (host) lobby
 //   loading: everyone loads the pair behind closed curtains; "go" when all are in
 //            (or after LOAD_WAIT_MS)
-//   open:    round 1 only: a COUNTDOWN_MS 3-2-1 first; then the curtains open
+//   open:    round 1 of the room's first game only: a COUNTDOWN_MS 3-2-1 first
+//            (Play again skips it); then the curtains open
 //            (CURTAIN_MS), then ROUND_SECONDS to answer
 //   reveal:  truth, credits and scores for REVEAL_MS, then the next round
 //
@@ -91,6 +92,7 @@ export class Room extends DurableObject {
         return send(ws, { type: "error", message: `Head-to-head needs ${MIN_PLAYERS[s.mode]} players.` });
       }
       for (const p of Object.values(s.players)) { p.score = 0; p.wins = 0; p.streak = 0; }
+      s.games = (s.games ?? 0) + 1;          // the 3-2-1 plays only in the room's first game
       s.round = 0;
       s.seen = [];
       await this.startRound();
@@ -212,11 +214,11 @@ export class Room extends DurableObject {
     await this.ctx.storage.setAlarm(Date.now() + LOAD_WAIT_MS);
   }
 
-  // openAt is when the curtains start opening: after the countdown in round 1.
+  // openAt is when the curtains start opening: after the countdown in the first game's round 1.
   async openRound() {
     const s = this.s;
     s.phase = "open";
-    s.current.openAt = Date.now() + (s.round === 1 ? COUNTDOWN_MS : 0);
+    s.current.openAt = Date.now() + (s.round === 1 && s.games === 1 ? COUNTDOWN_MS : 0);
     s.current.closeAt = s.current.openAt + CURTAIN_MS + ROUND_SECONDS * 1000 + GRACE_MS;
     await this.save();
     this.broadcast(this.goMessage());

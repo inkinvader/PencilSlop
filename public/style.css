@@ -273,6 +273,17 @@ body {
 .fooling-link { display: block; margin: 12px auto 0; }
 .topic-field { margin: 0 auto 14px; max-width: 300px; }
 .topic-error { margin: -6px 0 12px; }
+/* Topic buttons under Play: small wrapping chips */
+.topic-picks { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; max-width: 360px; margin: -4px auto 16px; }
+.topic-picks-label { width: 100%; font-size: 0.8rem; color: var(--muted); }
+/* A picked topic turns grey (click again to drop it). */
+.topic-pick[aria-pressed="true"] { background: #d8d3ca; border-color: #a39b8f; color: #6f685e; }
+.topic-pick[aria-pressed="true"]::before { content: "✓ "; }
+.topic-pick {
+  padding: 4px 10px; border: 1px solid var(--gold-dark); border-radius: 14px;
+  background: #fbf8f1; color: inherit; font: 600 0.85rem var(--sans); cursor: pointer;
+}
+.topic-pick[aria-pressed="false"]:hover, .topic-pick:focus-visible { background: var(--gold); }
 /* The bottom clock-post figure can be text (a topic or an opponent's name). */
 .stat-best strong { max-width: 8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .intro-wide { width: min(980px, calc(100% - 32px)); }

@@ -60,6 +60,32 @@ function goHome() {
   location.href = location.pathname;
 }
 
+// A large 3, 2, 1 over the closed curtains before the first round of a room's first
+// game (Party and Head-to-head only); resolves when it reaches zero.
+function countdown(ms) {
+  const box = $("countdown");
+  const end = performance.now() + ms;
+  announce("Get ready.");
+  return new Promise((resolve) => {
+    const tick = () => {
+      const left = Math.ceil((end - performance.now()) / 1000);
+      if (left <= 0) {
+        box.hidden = true;
+        return resolve();
+      }
+      if (box.textContent !== String(left)) {
+        box.textContent = left;
+        box.classList.remove("pop");
+        void box.offsetWidth;                // restart the pop animation for each number
+        box.classList.add("pop");
+      }
+      box.hidden = false;
+      setTimeout(tick, 100);
+    };
+    tick();
+  });
+}
+
 function answerTo(handler) {
   gallery.onAnswer = handler;
 }

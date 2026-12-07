@@ -69,9 +69,11 @@
         <h1>Which one is AI?</h1>
         <p>Two artworks. Ten seconds. Either one, both, or neither could be AI-generated. One wrong answer ends your run. Answer right within a second for a speed bonus.</p>
         <label class="field topic-field">Topic (optional)
-          <input id="topic" maxlength="40" autocomplete="off" placeholder="e.g. cats, the sea, war">
+          <input id="topic" maxlength="40" autocomplete="off" placeholder="Any subject">
         </label>
         <p class="form-error topic-error" id="topic-error" role="alert" hidden></p>
+        <!-- Topic buttons (filled by game.js): pick any number, then Play -->
+        <div class="topic-picks" id="topic-picks" role="group" aria-label="Topics"><span class="topic-picks-label">Or pick any topics, then Play:</span></div>
         <button class="brass-btn" id="start-btn">Play</button>
         <button class="flag fooling-link" id="fooling-btn">Most Fooling gallery</button>
 
