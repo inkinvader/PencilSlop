@@ -11,6 +11,10 @@
 //   POST /api/missing { roundId, side }   -> an image failed to load; hidden if its file is gone
 //   POST /api/fooling { seen }            -> the Most Fooling gallery; only images in `seen`
 //                                            (this device has seen them) are shown in full
+//   POST /api/challenge { roundIds, bonus, name, topic } -> { id }   save a finished run
+//   POST /api/challenge/get { id }        -> { name, streak, bonus, points, length, topic }
+//                                            (/api/round with { challenge, challengeIndex }
+//                                            then serves the run's pairs in order)
 // Multiplayer (see room.js):
 //   POST /api/rooms   { mode }            -> { code }   create a party or head-to-head room
 //   GET  /api/rooms/CODE/ws               -> WebSocket into that room
@@ -32,6 +36,10 @@ const FOOLING_MIN_VOTES = 5;           // fewer votes than this is too little ev
 const MAX_SEEN_IDS = 5000;             // same bound as the page's remembered lists
 const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";   // no I or O: easy to read aloud
 const CODE_ATTEMPTS = 10;
+const CHALLENGE_LETTERS = "abcdefghjkmnpqrstuvwxyz23456789";   // no look-alikes (l/1, o/0, i)
+const CHALLENGE_ID = /^[a-z2-9]{8}$/;
+const MAX_CHALLENGE_ROUNDS = 300;      // same bound as a run's seen list
+const NAME_MAX = 16;
 
 export default {
   async fetch(request, env) {
@@ -43,6 +51,8 @@ export default {
       if (request.method === "POST" && pathname === "/api/report") return await report(request, env);
       if (request.method === "POST" && pathname === "/api/missing") return await missing(request, env);
       if (request.method === "POST" && pathname === "/api/fooling") return await fooling(request, env);
+      if (request.method === "POST" && pathname === "/api/challenge") return await saveChallenge(request, env);
+      if (request.method === "POST" && pathname === "/api/challenge/get") return await getChallenge(request, env);
       if (request.method === "POST" && pathname === "/api/rooms") return await createRoom(request, env);
       const ws = pathname.match(/^\/api\/rooms\/([A-Z]{4})\/ws$/);
       if (ws) return await roomStub(env, ws[1]).fetch(request);
@@ -66,7 +76,14 @@ async function newRound(request, env) {
   const seen = imageIds(body.seen).slice(-MAX_SEEN);
   const topicIds = imageIds(body.topicIds).slice(0, MAX_TOPIC_IDS);
 
-  const pair = await pickPair(env, streak, seen, topicIds.length ? topicIds : null);
+  // A challenge serves the saved run's pairs in order, then normal pairs once the
+  // player has got past them.
+  let pair = null;
+  if (typeof body.challenge === "string" && CHALLENGE_ID.test(body.challenge) && Number.isInteger(body.challengeIndex)) {
+    const row = await env.DB.prepare("SELECT pairs FROM challenges WHERE id = ?").bind(body.challenge).first();
+    pair = row ? JSON.parse(row.pairs)[body.challengeIndex] ?? null : null;
+  }
+  pair ??= await pickPair(env, streak, seen, topicIds.length ? topicIds : null);
   if (!pair) return json({ error: "Catalog too small" }, 500);
   const [left, right] = pair;
 
@@ -207,6 +224,55 @@ async function fooling(request, env) {
     return entry;
   });
   return json({ entries, found: entries.filter((e) => e.unlocked).length });
+}
+
+// Save a finished solo run as a challenge. The pairs and the streak come from the
+// run's rounds on the server: every round must be answered, all correct except the
+// last (the one that ended the run). Round IDs are random UUIDs only the player's
+// browser knows. The speed bonus is the browser's figure, capped at 2 per correct answer.
+async function saveChallenge(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const roundIds = Array.isArray(body.roundIds) ? body.roundIds.filter((id) => typeof id === "string") : [];
+  if (!roundIds.length || roundIds.length > MAX_CHALLENGE_ROUNDS || new Set(roundIds).size !== roundIds.length) {
+    return json({ error: "Bad request" }, 400);
+  }
+  // IDs as one JSON value: D1 allows at most 100 bound parameters per query.
+  const { results } = await env.DB.prepare(
+    "SELECT id, left_id, right_id, choice FROM rounds WHERE id IN (SELECT value FROM json_each(?))"
+  ).bind(JSON.stringify(roundIds)).all();
+  const byId = Object.fromEntries(results.map((r) => [r.id, r]));
+  const rounds = roundIds.map((id) => byId[id]);
+  if (rounds.some((r) => !r || r.choice === null)) return json({ error: "Not a finished run" }, 400);
+
+  const images = await loadImages(env, rounds.flatMap((r) => [r.left_id, r.right_id]));
+  const correct = rounds.map((r) => r.choice === correctChoiceFor(images[r.left_id], images[r.right_id]));
+  const streak = rounds.length - 1;
+  if (correct.slice(0, -1).some((c) => !c) || correct.at(-1)) return json({ error: "Not a finished run" }, 400);
+
+  const bonus = Number.isInteger(body.bonus) ? Math.max(0, Math.min(body.bonus, 2 * streak)) : 0;
+  const name = typeof body.name === "string" ? body.name.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, NAME_MAX) : "";
+  const pairs = JSON.stringify(rounds.map((r) => [r.left_id, r.right_id]));
+  for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => CHALLENGE_LETTERS[b % CHALLENGE_LETTERS.length]).join("");
+    const saved = await env.DB.prepare(
+      "INSERT OR IGNORE INTO challenges (id, pairs, streak, bonus, name, topic, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+    ).bind(id, pairs, streak, bonus, name, body.topic ? 1 : 0, Date.now()).run();
+    if (saved.meta.changes) return json({ id });
+  }
+  return json({ error: "Try again" }, 503);
+}
+
+// What a challenge link shows before playing: who, their score, how many pairs.
+// Never the pairs themselves.
+async function getChallenge(request, env) {
+  const { id } = await request.json().catch(() => ({}));
+  if (typeof id !== "string" || !CHALLENGE_ID.test(id)) return json({ error: "Bad request" }, 400);
+  const row = await env.DB.prepare("SELECT pairs, streak, bonus, name, topic FROM challenges WHERE id = ?").bind(id).first();
+  if (!row) return json({ error: "That challenge link doesn't exist." }, 404);
+  return json({
+    name: row.name, streak: row.streak, bonus: row.bonus, points: row.streak + row.bonus,
+    length: JSON.parse(row.pairs).length, topic: row.topic === 1,
+  });
 }
 
 function voteStatement(env, id, judgedAI) {

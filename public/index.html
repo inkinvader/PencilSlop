@@ -68,6 +68,8 @@
         <img class="hero-logo" src="logo.png" alt="PENCILSLOP logo: a knocked-out robot behind a big yellow P and red S, with a pencil stabbed in between">
         <h1>Which one is AI?</h1>
         <p>Two artworks. Ten seconds. Either one, both, or neither could be AI-generated. One wrong answer ends your run. Answer right within a second for a speed bonus.</p>
+        <!-- Opened from a challenge link: who to beat (game.js) -->
+        <p class="challenge-banner" id="challenge-banner" role="status" hidden></p>
         <button class="brass-btn" id="start-btn">Play</button>
         <!-- Topic buttons (filled by game.js): pick any number, then Play -->
         <div class="topic-picks" id="topic-picks" role="group" aria-label="Topics"><span class="topic-picks-label">Or pick any topics, then Play</span></div>
@@ -153,6 +155,8 @@
         <div class="meters" id="meters" role="img" hidden></div>
         <p id="verdict"></p>
         <button class="brass-btn" id="next-btn">Next</button>
+        <!-- Solo, after a run ends: a link for a friend to play the same pairs (game.js) -->
+        <button class="flag share-run" id="share-run" hidden>Challenge a friend</button>
       </div>
     </div>
 

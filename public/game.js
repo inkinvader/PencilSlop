@@ -26,9 +26,16 @@ const solo = {
   pair: [],                   // image IDs of the current round [left, right]
   voted: readIds(VOTED_KEY),        // images this device has already voted on
   reported: readIds(REPORTED_KEY),  // images this device has already reported
+  roundIds: [],               // this run's played rounds, in order (to save it as a challenge)
+  shareLink: null,            // this run's challenge link, once made
+  // Playing a friend's challenge link: { id, who, points, topic }; Play again retries it.
+  challenge: null,
+  challengeIndex: 0,          // which of the challenge's pairs comes next
 };
 
 $("best").textContent = solo.best;
+$("share-run").addEventListener("click", shareRun);
+loadChallenge(new URLSearchParams(location.search).get("challenge"));
 // Going back to the menu mid-run ends the streak (best is already saved).
 gallery.leaveChecks.push(() => (gallery.onAnswer === submit && !solo.runOver && solo.streak > 0
   ? `Leave this run? Your streak of ${solo.streak} ends here.` : null));
@@ -53,7 +60,8 @@ $("next-btn").addEventListener("click", () => {
 // usual difficulty mix.
 async function startRun() {
   if (solo.busy) return;
-  const topics = [...document.querySelectorAll(".topic-pick[aria-pressed=true]")].map((b) => b.textContent);
+  // A challenge plays the friend's pairs, so topic picks don't apply.
+  const topics = solo.challenge ? [] : [...document.querySelectorAll(".topic-pick[aria-pressed=true]")].map((b) => b.textContent);
   const label = topics.join(" or ");
   if (!topics.length) solo.topic = null;
   else if (solo.topic?.label !== label) {
@@ -76,13 +84,19 @@ async function startRun() {
   solo.bonus = 0;
   solo.runOver = false;
   solo.seen = [];
+  solo.roundIds = [];
+  solo.shareLink = null;
+  solo.challengeIndex = 0;
   solo.bestAtStart = solo.best;
   // The clock post has room for one short name; several topics show as a count
   // (the full list is the tooltip).
-  if (topics.length === 1) setStats("Streak", 0, "Topic", topics[0]);
+  if (solo.challenge) setStats("Streak", 0, "To beat", solo.challenge.points);
+  else if (topics.length === 1) setStats("Streak", 0, "Topic", topics[0]);
   else if (topics.length) setStats("Streak", 0, "Topics", `${topics.length} picked`);
   else setStats("Streak", 0, "Best", solo.best);
-  $("best").title = solo.topic ? solo.topic.label : "Best points total (streak + speed bonus)";
+  $("best").title = solo.challenge ? `${solo.challenge.who}'s points`
+    : solo.topic ? solo.topic.label : "Best points total (streak + speed bonus)";
+  $("share-run").hidden = true;
   $("bonus").hidden = true;          // appears only once a bonus is earned
   $("start").hidden = true;
   nextRound();
@@ -113,7 +127,11 @@ async function nextRound() {
   // (it hides the image if the file is really gone) and try a different pair.
   let round = null;
   for (let attempt = 0; attempt < LOAD_ATTEMPTS && !round; attempt++) {
-    const next = await api("/api/round", { streak: solo.streak, seen: solo.seen, topicIds: solo.topic?.ids });
+    // A challenge's pairs come in order; a pair that fails to load is skipped.
+    const next = await api("/api/round", {
+      streak: solo.streak, seen: solo.seen, topicIds: solo.topic?.ids,
+      challenge: solo.challenge?.id, challengeIndex: solo.challengeIndex++,
+    });
     if (!next) { solo.busy = false; return; }
     solo.seen.push(imageId(next.left), imageId(next.right));
     const loaded = await Promise.all([loadImage($("left-img"), next.left), loadImage($("right-img"), next.right)]);
@@ -129,6 +147,7 @@ async function nextRound() {
     return;
   }
   solo.roundId = round.roundId;
+  solo.roundIds.push(round.roundId);
   solo.seconds = round.seconds;
   solo.pair = [imageId(round.left), imageId(round.right)];
 
@@ -171,13 +190,16 @@ async function submit(choice) {
     const earned = SPEED_BONUS.find((b) => answeredMs <= b.withinMs)?.points ?? 0;
     solo.streak += 1;
     if (earned) showBonus(earned);
-    if (!solo.topic && points() > solo.best) {
+    if (countsForBest() && points() > solo.best) {
       solo.best = points();
       writeBest(solo.best);
     }
     // Only the round that first passes the old record (and only if there was one).
-    const passedRecord = !solo.topic && solo.bestAtStart > 0 && before <= solo.bestAtStart && points() > solo.bestAtStart;
-    verdict = (earned ? `Correct! Speed bonus +${earned}.` : "Correct!") + (passedRecord ? " New best!" : "");
+    const passedRecord = countsForBest() && solo.bestAtStart > 0 && before <= solo.bestAtStart && points() > solo.bestAtStart;
+    const target = solo.challenge?.points;
+    const passedFriend = solo.challenge && before <= target && points() > target;
+    verdict = (earned ? `Correct! Speed bonus +${earned}.` : "Correct!") + (passedRecord ? " New best!" : "")
+      + (passedFriend ? ` You passed ${solo.challenge.who}!` : "");
   } else {
     solo.runOver = true;
     const why = res.choice === "timeout" ? "Time's up." : "Wrong.";
@@ -185,16 +207,72 @@ async function submit(choice) {
       ? `Streak ${solo.streak} + speed bonus ${solo.bonus} = ${points()} points.`
       : `${points()} points.`;
     verdict = `${why} The answer was "${label(res.correctChoice)}". ${total}`;
+    if (solo.challenge) {
+      const { who, points: theirs } = solo.challenge;
+      verdict += points() > theirs ? ` You beat ${who}: ${points()} vs ${theirs}!`
+        : points() === theirs ? ` A tie with ${who}: ${theirs} each.`
+        : ` ${who} wins: ${theirs} vs ${points()}.`;
+    }
   }
   $("streak").textContent = solo.streak;
-  if (!solo.topic) $("best").textContent = solo.best;
+  if (!solo.topic && !solo.challenge) $("best").textContent = solo.best;   // else the post shows a topic or a target
   showResult(verdict, solo.runOver ? "Play again" : "Next");
+  $("share-run").hidden = !solo.runOver;
+  $("share-run").textContent = "Challenge a friend";
   $("next-btn").focus({ preventScroll: true });
   announce(verdict);
 }
 
 function points() {
   return solo.streak + solo.bonus;
+}
+
+// Topic runs (and challenges made from one) aren't the usual difficulty mix.
+function countsForBest() {
+  return !solo.topic && !solo.challenge?.topic;
+}
+
+// --------------------------------------------------------------------------
+// Challenge links: a finished run saved on the server, played by a friend.
+
+// Save this run (once) and share its link: the share sheet on phones, else copy.
+async function shareRun() {
+  const btn = $("share-run");
+  if (!solo.shareLink) {
+    btn.textContent = "Making link…";
+    const name = $("nickname").value.trim();
+    const res = await api("/api/challenge", { roundIds: solo.roundIds, bonus: solo.bonus, name, topic: !countsForBest() }, { quiet: true });
+    if (!res) { btn.textContent = "Couldn't make a link. Try again"; return; }
+    solo.shareLink = `${location.origin}${location.pathname}?challenge=${res.id}`;
+  }
+  const text = `I scored ${points()} on PENCILSLOP. Can you beat me?`;
+  if (STACKED.matches && navigator.share) {
+    try { await navigator.share({ title: "PENCILSLOP challenge", text, url: solo.shareLink }); btn.textContent = "Challenge a friend"; return; }
+    catch (err) { if (err.name === "AbortError") { btn.textContent = "Challenge a friend"; return; } }
+  }
+  try {
+    await navigator.clipboard.writeText(solo.shareLink);
+    btn.textContent = "Link copied!";
+  } catch {
+    btn.textContent = solo.shareLink;          // clipboard blocked: show it to copy by hand
+  }
+}
+
+// A challenge link (?challenge=ID): show who to beat on the start card; Play plays
+// their pairs. The topic buttons are hidden (the logo/Menu goes back to a normal start).
+async function loadChallenge(id) {
+  if (!id) return;
+  const res = await fetch("/api/challenge/get", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) })
+    .then((r) => r.json()).catch(() => ({ error: "Couldn't load the challenge." }));
+  const banner = $("challenge-banner");
+  banner.hidden = false;
+  if (res.error) { banner.textContent = `${res.error} You can still play a normal run.`; return; }
+  const who = res.name || "A friend";
+  solo.challenge = { id, who, points: res.points, topic: res.topic };
+  banner.textContent = `${who} challenged you: beat ${res.points} point${res.points === 1 ? "" : "s"} on the same pairs.`;
+  $("start-btn").textContent = "Accept challenge";
+  $("topic-picks").hidden = true;
+  fitCard($("start"));
 }
 
 // The +N badge next to the streak; replays its pop each time it grows.

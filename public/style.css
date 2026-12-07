@@ -436,6 +436,9 @@ body {
 .brass-btn { padding: 12px 34px; font-size: 1.1rem; }
 
 .result { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; }
+/* "Challenge a friend" after a solo run: a gold-edged flag beside Play again. */
+.share-run { border-color: var(--gold-dark); font-weight: 700; }
+.challenge-banner { margin: 0 auto 12px; padding: 8px 12px; max-width: 340px; border: 1px solid var(--gold-dark); border-radius: 6px; background: #fbf3dc; font-weight: 700; }
 /* Party reveal meters: one bar per answer, height = share of the most-picked answer. */
 /* Desktop: the meters sit beside the result line (the round must fit 800 px tall); phones stack them. */
 .meters { display: flex; justify-content: center; align-items: flex-end; gap: 14px; }
