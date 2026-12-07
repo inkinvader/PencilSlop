@@ -6,14 +6,15 @@
 // Phases: lobby -> (loading -> open -> reveal) x rounds -> final -> (host) lobby
 //   loading: everyone loads the pair behind closed curtains; "go" when all are in
 //            (or after LOAD_WAIT_MS)
-//   open:    curtains open (CURTAIN_MS), then ROUND_SECONDS to answer
+//   open:    round 1 only: a COUNTDOWN_MS 3-2-1 first; then the curtains open
+//            (CURTAIN_MS), then ROUND_SECONDS to answer
 //   reveal:  truth, credits and scores for REVEAL_MS, then the next round
 //
 // Messages (JSON). Page -> room:
 //   hello {playerId, name}   settings {rounds}   start   loaded {round}
 //   answer {round, choice}   again
 // Room -> page:
-//   welcome {you}  lobby {...}  round {n, total, left, right, seconds}  go {n}
+//   welcome {you}  lobby {...}  round {n, total, left, right, seconds}  go {n, countdownMs, msLeft}
 //   progress {answered, of}  reveal {...}  final {standings}  error {message}
 
 import { DurableObject } from "cloudflare:workers";
@@ -31,6 +32,8 @@ const CURTAIN_MS = 900;                      // must match CURTAIN_MS in public/
 const GRACE_MS = 1500;                       // network allowance after the clock ends
 const LOAD_WAIT_MS = 8000;                   // longest wait for slow devices to load a pair
 const REVEAL_MS = 7000;                      // how long the reveal stays up
+const COUNTDOWN_MS = 3000;                   // 3-2-1 before the curtains first open
+const STREAK_FLAME = 3;                      // party: correct answers in a row that earn a flame
 const POINTS_MIN = 500;                      // party: a correct answer at the last moment
 const POINTS_MAX = 1000;                     // party: a correct answer at once
 const ROOM_TTL_MS = 3 * 60 * 60 * 1000;      // an untouched room's code can be reused after this
@@ -87,7 +90,7 @@ export class Room extends DurableObject {
       if (this.connectedIds().length < MIN_PLAYERS[s.mode]) {
         return send(ws, { type: "error", message: `Head-to-head needs ${MIN_PLAYERS[s.mode]} players.` });
       }
-      for (const p of Object.values(s.players)) { p.score = 0; p.wins = 0; }
+      for (const p of Object.values(s.players)) { p.score = 0; p.wins = 0; p.streak = 0; }
       s.round = 0;
       s.seen = [];
       await this.startRound();
@@ -101,7 +104,7 @@ export class Room extends DurableObject {
       if (this.connectedIds().every((id) => s.current.loaded.includes(id))) await this.openRound();
     } else if (msg.type === "answer" && s.phase === "open" && msg.round === s.round) {
       const now = Date.now();
-      if (!CHOICES.includes(msg.choice) || s.current.answers[me] || now > s.current.closeAt) return;
+      if (!CHOICES.includes(msg.choice) || s.current.answers[me] || now < s.current.openAt || now > s.current.closeAt) return;
       // Time taken counts from when the curtains finish opening.
       const ms = Math.min(ROUND_SECONDS * 1000, Math.max(0, now - s.current.openAt - CURTAIN_MS));
       s.current.answers[me] = { choice: msg.choice, ms };
@@ -150,7 +153,7 @@ export class Room extends DurableObject {
       if (Object.keys(s.players).length >= MAX_PLAYERS[s.mode]) {
         return send(ws, { type: "error", message: "This room is full.", fatal: true });
       }
-      player = s.players[playerId] = { name: clean, score: 0, wins: 0 };
+      player = s.players[playerId] = { name: clean, score: 0, wins: 0, streak: 0 };
     }
     player.name = clean;
     // One connection per player: a new tab takes over from an old one.
@@ -165,7 +168,7 @@ export class Room extends DurableObject {
     this.broadcastLobby();
     // Catch a returning or late player up with the current phase.
     if (s.phase === "loading" || s.phase === "open") send(ws, this.roundMessage());
-    if (s.phase === "open") send(ws, { type: "go", n: s.round, msLeft: Math.max(0, s.current.closeAt - GRACE_MS - Date.now()) });
+    if (s.phase === "open") send(ws, this.goMessage());
     if (s.phase === "reveal" && s.last) send(ws, s.last);
     if (s.phase === "final") send(ws, this.finalMessage());
   }
@@ -209,13 +212,14 @@ export class Room extends DurableObject {
     await this.ctx.storage.setAlarm(Date.now() + LOAD_WAIT_MS);
   }
 
+  // openAt is when the curtains start opening: after the countdown in round 1.
   async openRound() {
     const s = this.s;
     s.phase = "open";
-    s.current.openAt = Date.now();
+    s.current.openAt = Date.now() + (s.round === 1 ? COUNTDOWN_MS : 0);
     s.current.closeAt = s.current.openAt + CURTAIN_MS + ROUND_SECONDS * 1000 + GRACE_MS;
     await this.save();
-    this.broadcast({ type: "go", n: s.round, msLeft: CURTAIN_MS + ROUND_SECONDS * 1000 });
+    this.broadcast(this.goMessage());
     await this.ctx.storage.setAlarm(s.current.closeAt);
   }
 
@@ -229,7 +233,8 @@ export class Room extends DurableObject {
       const a = answers[id];
       const correct = a?.choice === truth;
       const points = correct ? Math.round(POINTS_MAX - (POINTS_MAX - POINTS_MIN) * (a.ms / (ROUND_SECONDS * 1000))) : 0;
-      return { id, name: p.name, choice: a?.choice ?? "timeout", correct, ms: a?.ms ?? null, points };
+      p.streak = correct ? (p.streak ?? 0) + 1 : 0;
+      return { id, name: p.name, choice: a?.choice ?? "timeout", correct, ms: a?.ms ?? null, points, streak: p.streak };
     });
 
     let roundWinner = null;
@@ -250,7 +255,7 @@ export class Room extends DurableObject {
       type: "reveal", n: s.round, total: s.rounds, mode: s.mode,
       correctChoice: truth,
       left: reveal(rows[s.current.left]), right: reveal(rows[s.current.right]),
-      results, roundWinner, standings: this.standings(),
+      results, roundWinner, standings: this.standings(), streakFlame: STREAK_FLAME,
     };
     await this.save();
     this.broadcast(s.last);
@@ -269,6 +274,20 @@ export class Room extends DurableObject {
   roundMessage() {
     const s = this.s;
     return { type: "round", n: s.round, total: s.rounds, left: imagePath(s.current.left), right: imagePath(s.current.right), seconds: ROUND_SECONDS };
+  }
+
+  // Sent when a round opens and to anyone who (re)joins mid-round. countdownMs: time
+  // until the curtains open; msLeft: time from then (or from now, once they have
+  // opened) until the clock runs out.
+  goMessage() {
+    const { round, current } = this.s;
+    const now = Date.now();
+    const full = CURTAIN_MS + ROUND_SECONDS * 1000;
+    return {
+      type: "go", n: round,
+      countdownMs: Math.max(0, current.openAt - now),
+      msLeft: Math.min(full, Math.max(0, current.closeAt - GRACE_MS - now)),
+    };
   }
 
   finalMessage() {

@@ -10,8 +10,16 @@ const LOW_TIME_S = 3;          // the clock number turns red at this many second
 const STACKED = window.matchMedia("(max-width: 700px)");
 const KEYS = { l: "left", arrowleft: "left", r: "right", arrowright: "right", b: "both", n: "neither" };
 
+const MAX_REMEMBERED = 5000;            // keep each remembered ID list bounded
+// Images this device has seen revealed (solo or multiplayer); they unlock in the
+// Most Fooling gallery. Votes cast before this list existed count as seen.
+const SEEN_KEY = "pencilslop-seen";
+const VOTED_KEY = "pencilslop-voted";
+
 const $ = (id) => document.getElementById(id);
-const gallery = { curtainsOpen: false, clockFrame: 0, onAnswer: null };
+const gallery = { curtainsOpen: false, clockFrame: 0, onAnswer: null, seen: null };
+gallery.seen = readIds(SEEN_KEY);
+if (!gallery.seen.size) for (const id of readIds(VOTED_KEY)) gallery.seen.add(id);
 
 buildClockTicks();
 nameSides();
@@ -151,6 +159,7 @@ function setStats(topLabel, topValue, bottomLabel, bottomValue) {
 // `report`: { imageId, reported (Set of reported IDs), send() -> ok, onReported() }
 // to show a Report button (solo play), or null for none (multiplayer).
 function showReveal(side, img, report = null) {
+  remember(gallery.seen, SEEN_KEY, imageId($(`${side}-img`).src));
   $(`${side}-piece`).classList.add(img.isAI ? "is-ai" : "is-human");
   $(`${side}-img`).alt = img.isAI ? `AI-generated image (${sideName(side).toLowerCase()})` : `${img.title}, ${img.artist}`;
   const cap = $(`${side}-cap`);
@@ -219,6 +228,16 @@ function nameSides() {
   for (const side of ["left", "right"]) {
     if (!$(`${side}-piece`).matches(".is-ai, .is-human")) $(`${side}-img`).alt = `${sideName(side)} artwork`;
   }
+}
+
+// Remembered image ID lists (seen, voted, reported). localStorage can throw in
+// private windows; the game still works without it.
+function readIds(key) {
+  try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch { return new Set(); }
+}
+function remember(set, key, ...ids) {
+  for (const id of ids) set.add(id);
+  try { localStorage.setItem(key, JSON.stringify([...set].slice(-MAX_REMEMBERED))); } catch { /* ignore */ }
 }
 
 // "/img/0123456789abcdef.jpg" -> "0123456789abcdef"

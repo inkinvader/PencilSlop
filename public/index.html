@@ -58,12 +58,20 @@
         <figcaption class="placard" id="right-cap"></figcaption>
       </figure>
 
+      <!-- Multiplayer: 3-2-1 over the closed curtains before round 1 -->
+      <div class="countdown" id="countdown" aria-hidden="true" hidden></div>
+
       <!-- Start screen: a card on the wall in front of the closed curtains -->
       <section class="intro" id="start">
         <img class="hero-logo" src="logo.png" alt="PENCILSLOP logo: a knocked-out robot behind a big yellow P and red S, with a pencil stabbed in between">
         <h1>Which one is AI?</h1>
         <p>Two artworks. Ten seconds. Either one, both, or neither could be AI-generated. One wrong answer ends your run. Answer right within a second for a speed bonus.</p>
+        <label class="field topic-field">Topic (optional)
+          <input id="topic" maxlength="40" autocomplete="off" placeholder="e.g. cats, the sea, war">
+        </label>
+        <p class="form-error topic-error" id="topic-error" role="alert" hidden></p>
         <button class="brass-btn" id="start-btn">Play</button>
+        <button class="flag fooling-link" id="fooling-btn">Most Fooling gallery</button>
 
         <!-- Multiplayer: everyone plays the same pairs live on their own device -->
         <div class="together">
@@ -99,6 +107,15 @@
         <p class="lobby-wait" id="lobby-wait" hidden>Waiting for the host to start…</p>
         <p class="form-error" id="lobby-error" role="alert" hidden></p>
         <button class="flag" id="lobby-leave">Leave room</button>
+      </section>
+
+      <!-- Most Fooling gallery: the images that fooled the most players (fooling.js) -->
+      <section class="intro intro-wide" id="fooling" hidden aria-labelledby="fooling-title">
+        <h1 id="fooling-title">Most Fooling</h1>
+        <p>The images that fooled the most players. Each one is behind the curtain until you've seen it in a game.</p>
+        <p class="fooling-found" id="fooling-found" aria-live="polite"></p>
+        <ol class="fooling-wall" id="fooling-wall"></ol>
+        <button class="brass-btn" id="fooling-close">Back</button>
       </section>
 
       <!-- Multiplayer final scores -->
@@ -137,5 +154,6 @@
   <script src="gallery.js"></script>
   <script src="game.js"></script>
   <script src="party.js"></script>
+  <script src="fooling.js"></script>
 </body>
 </html>

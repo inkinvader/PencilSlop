@@ -19,12 +19,32 @@ const TIER_ODDS = [
 // Pick a pair for a level, skipping `seen` image IDs. Each slot is independently AI
 // with this pair's chance and independently picks a tier. Returns [leftId, rightId],
 // or null if the catalog can't supply one.
-export async function pickPair(env, level, seen) {
+// `topicIds` (a topic run, see topics.js): image IDs closest-first; each slot then
+// takes one of the closest unseen matches of its kind instead of using tiers.
+export async function pickPair(env, level, seen, topicIds = null) {
   const odds = tierOdds(level);
   const chance = AI_CHANCE_MIN + Math.random() * (AI_CHANCE_MAX - AI_CHANCE_MIN);
-  const left = await randomImage(env, Math.random() < chance, pickTier(odds), seen);
-  const right = await randomImage(env, Math.random() < chance, pickTier(odds), left ? [...seen, left] : seen);
+  const pickOne = async (exclude) => {
+    const isAI = Math.random() < chance;
+    return (topicIds && await topicImage(env, isAI, topicIds, exclude)) ?? randomImage(env, isAI, pickTier(odds), exclude);
+  };
+  const left = await pickOne(seen);
+  const right = await pickOne(left ? [...seen, left] : seen);
   return left && right ? [left, right] : null;
+}
+
+// One of the TOPIC_SPREAD closest unseen topic matches of this kind, at random (so
+// replaying a topic doesn't repeat the same order). Null once they've all been seen;
+// the run then continues with ordinary picks.
+const TOPIC_SPREAD = 5;
+async function topicImage(env, isAI, topicIds, excludeIds) {
+  const { results } = await env.DB.prepare(
+    `SELECT images.id FROM json_each(?) AS t JOIN images ON images.id = t.value
+     WHERE images.active = 1 AND images.is_ai = ?
+       AND images.id NOT IN (SELECT value FROM json_each(?))
+     ORDER BY t.key LIMIT ?`
+  ).bind(JSON.stringify(topicIds), isAI ? 1 : 0, JSON.stringify(excludeIds), TOPIC_SPREAD).all();
+  return results.length ? results[Math.floor(Math.random() * results.length)].id : null;
 }
 
 // Odds for a level, interpolated between the TIER_ODDS rows.

@@ -262,6 +262,41 @@ body {
 .intro h1 { font-family: var(--serif); font-size: 2rem; margin: 12px 0 6px; }
 .intro p { margin: 0 0 18px; line-height: 1.45; }
 
+/* ---------- Most Fooling gallery ---------- */
+
+.fooling-link { display: block; margin: 12px auto 0; }
+.topic-field { margin: 0 auto 14px; max-width: 300px; }
+.topic-error { margin: -6px 0 12px; }
+/* The bottom clock-post figure can be text (a topic or an opponent's name). */
+.stat-best strong { max-width: 8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.intro-wide { width: min(980px, calc(100% - 32px)); }
+.fooling-found { font-weight: 800; color: var(--muted); }
+.fooling-wall {
+  list-style: none; margin: 0 0 20px; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px 14px;
+  text-align: left;
+}
+.fool-tile { display: flex; flex-direction: column; gap: 6px; }
+.fool-frame {
+  position: relative; aspect-ratio: 1; overflow: hidden;
+  background: #1b1410;
+  border: 5px solid var(--gold); outline: 1px solid var(--gold-dark);
+  box-shadow: 0 4px 10px rgba(40, 25, 10, 0.3);
+}
+.fool-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.fool-frame .drape { transform: none !important; }   /* locked tiles stay shut whatever the exhibit does */
+.fool-rank {
+  position: absolute; top: 4px; left: 4px; z-index: 1;
+  padding: 1px 7px; border-radius: 10px;
+  background: var(--gold); color: #2a1c05; font: 800 0.75rem var(--sans);
+}
+.fool-tile.is-ai .fool-frame { border-color: var(--ai); }
+.fool-tile.is-human .fool-frame { border-color: var(--human); }
+.fool-pct { font: 800 0.95rem var(--sans); }
+.fool-meta { font-size: 0.78rem; line-height: 1.3; color: var(--muted); }
+.fool-meta .verdict-tag { display: block; }
+.fool-meta i { color: var(--ink); }
+
 /* ---------- Multiplayer: start-card section, lobby and final cards ---------- */
 
 .together {
@@ -390,6 +425,26 @@ body {
 }
 .meter-label { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; }
 .meter-none { align-self: center; font-size: 0.75rem; color: var(--muted); }
+.meters { flex-wrap: wrap; }
+.meter-fire { flex-basis: 100%; text-align: center; font-size: 0.8rem; font-weight: 700; }
+
+/* Multiplayer countdown: a large gold numeral centred over the closed curtains. */
+.countdown {
+  position: fixed; inset: 0; z-index: 30; pointer-events: none;
+  display: grid; place-items: center;
+  font: 900 clamp(7rem, 26vw, 14rem) / 1 var(--serif); color: var(--gold);
+  -webkit-text-stroke: 3px var(--gold-dark);
+  text-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+  background: radial-gradient(circle at center, rgba(20, 10, 5, 0.55), rgba(20, 10, 5, 0.25) 45%, transparent 75%);
+}
+.countdown[hidden] { display: none; }
+.countdown.pop { animation: countdown-pop 900ms ease-out both; }
+@keyframes countdown-pop {
+  from { transform: scale(1.6); opacity: 0; }
+  25% { transform: scale(1); opacity: 1; }
+  to { transform: scale(0.92); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .countdown.pop { animation: none; } }
 /* Beside the meters, the result line takes the remaining width and wraps there. */
 .meters:not([hidden]) + #verdict { flex: 1 1 260px; max-width: 520px; text-align: left; }
 #verdict { margin: 0; font-family: var(--serif); font-size: 1.15rem; font-weight: 700; text-align: center; }
@@ -435,6 +490,12 @@ body {
   .stat { min-width: 56px; }
   .stat-label { font-size: 0.66rem; }
   .stat strong { font-size: 1.25rem; }
+  /* The strip is a row, so a floating bonus badge would run into the clock; here
+     it takes its own space beside the number and pushes the clock along. */
+  .stat-value { display: flex; align-items: center; }
+  .bonus { position: static; transform: none; margin-left: 4px; }
+  .bonus.pop { animation-name: bonus-pop-inline; }
+  @keyframes bonus-pop-inline { 0% { transform: scale(1.6); } 100% { transform: scale(1); } }
 
   /* Labels take no room during a round; after the reveal the page may scroll. */
   .placard { height: auto; }

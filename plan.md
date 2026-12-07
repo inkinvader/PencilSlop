@@ -61,6 +61,15 @@ Phase 4, multiplayer (approved 2026-11-30): Party and Head-to-head, own devices,
 25. [ ] Developer: play a Party and a Head-to-head with real people, on phone and desktop.
 26. [x] Party answer meters after each round (Developer request, 2026-12-02). Tested locally.
 
+Phase 5, final features (approved 2026-12-06):
+
+27. [x] Tiers from votes (`--retier-votes`), run on the live catalog (old tiers saved in `scripts/raw/tiers-before-votes.json`).
+28. [x] Party countdown and streak flame. Tested locally (3 players).
+29. [x] Most Fooling gallery. Tested locally (desktop and phone).
+30. [x] Topic runs. Tested locally (desktop and phone).
+31. [ ] Deploy (migration 0005 first), check live.
+32. [ ] Developer: play-test the new features (topic runs, gallery, party countdown and flame).
+
 ## Testing and evidence
 
 2026-11-09, local (`wrangler dev`, local D1):
@@ -142,3 +151,9 @@ Phase 4, multiplayer (approved 2026-11-30): Party and Head-to-head, own devices,
 ## Simplification reviews
 
 None yet (first review at the end of Phase 3).
+
+2026-12-06, Phase 5 features (local `wrangler dev`, local D1; headless Edge, desktop 1280×800 and phone 390×844):
+- `--retier-votes`, live: 161 images with 5+ votes, 118 changed tier (7 easy→medium, 67 medium→easy, 1 medium→hard, 34 hard→easy, 9 hard→medium). Active tiers after: easy 166 human / 47 AI, medium 171 / 90, hard 148 / 108.
+- Party (3 players, 4 rounds): 3, 2, 1 shown before round 1 (~3.2 s until the curtains opened). The always-correct player got "🔥3 in a row!" at round 3 and "On fire: Ana 🔥3" in the reveal; no flame before 3. Head-to-head regression (3 rounds, Play again) unchanged.
+- Most Fooling: a fresh device saw 0 found and only curtains; the API sent no image, kind or title for locked entries. With 3 seen IDs, exactly those 3 tiles showed. A solo round added its 2 images to the seen list. Escape returned to the start card.
+- Topic runs: first search 2.3 s (embeds the 254 local titles), later searches 0.2–0.6 s. "the sea" matched Seascape, Étretat, A Marine, Sea View. "AI generated" was refused with "Try a different topic", shown on the start card. A "the sea" run showed sea paintings, the clock post read "Topic: the sea", and a 9-point topic run left a best of 7 unchanged. Found and fixed: after pressing Enter in the Topic field, keyboard answers typed into the field (focus now leaves it when a run starts).

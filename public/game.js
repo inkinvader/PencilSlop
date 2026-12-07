@@ -6,10 +6,9 @@
 // clock starts → answer → reveal (curtains stay open) → Next / Play again → repeat.
 
 const BEST_KEY = "pencilslop-best";
-// One vote and one report per device per image: the browser remembers the image IDs.
-const VOTED_KEY = "pencilslop-voted";
+// One vote and one report per device per image: the browser remembers the image IDs
+// (VOTED_KEY, readIds and remember are in gallery.js).
 const REPORTED_KEY = "pencilslop-reported";
-const MAX_REMEMBERED = 5000;            // keep each list bounded
 const LOAD_ATTEMPTS = 3;                // pairs to try when an image fails to load
 // Speed bonus for a correct answer, by time since the clock started (first match wins).
 // Points total = streak + bonus. Best is the best points total.
@@ -18,6 +17,7 @@ const SPEED_BONUS = [{ withinMs: 500, points: 2 }, { withinMs: 1000, points: 1 }
 const solo = {
   streak: 0, best: readBest(), roundId: null, seconds: 10, clockStart: 0,
   runOver: false, busy: false, seen: [],
+  topic: null,                // topic run: { label, ids } (image IDs closest first); null = normal run
   bonus: 0,                   // speed bonus points this run
   bestAtStart: 0,             // best when this run began; "New best!" shows once, on passing it
   pair: [],                   // image IDs of the current round [left, right]
@@ -27,19 +27,41 @@ const solo = {
 
 $("best").textContent = solo.best;
 $("start-btn").addEventListener("click", startRun);
+$("topic").addEventListener("keydown", (e) => { if (e.key === "Enter") startRun(); });
 $("next-btn").addEventListener("click", () => {
   if (gallery.onAnswer !== submit) return;           // the button belongs to solo play
   solo.runOver ? startRun() : nextRound();
 });
 
-function startRun() {
+// A run, or a topic run if the start card's Topic field has text (Play again keeps
+// the topic). Topic runs never change the best score: their images aren't the
+// usual difficulty mix.
+async function startRun() {
+  if (solo.busy) return;
+  const label = $("topic").value.trim();
+  if (!label) solo.topic = null;
+  else if (solo.topic?.label !== label) {
+    solo.busy = true;
+    $("start-btn").textContent = "Finding images…";
+    const res = await fetch("/api/topic", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ topic: label }) })
+      .then((r) => r.json()).catch(() => ({ error: "Couldn't search right now. Try again." }));
+    const found = res.topicIds ? res : null;
+    $("start-btn").textContent = "Play";
+    solo.busy = false;
+    $("topic-error").textContent = found ? "" : res.error;
+    $("topic-error").hidden = !!found;
+    if (!found) return;
+    solo.topic = { label, ids: found.topicIds };
+  }
+  document.activeElement?.blur();    // keyboard answers go to the game, not the Topic field
   answerTo(submit);
   solo.streak = 0;
   solo.bonus = 0;
   solo.runOver = false;
   solo.seen = [];
   solo.bestAtStart = solo.best;
-  setStats("Streak", 0, "Best", solo.best);
+  if (solo.topic) setStats("Streak", 0, "Topic", solo.topic.label);
+  else setStats("Streak", 0, "Best", solo.best);
   $("bonus").hidden = true;          // appears only once a bonus is earned
   $("start").hidden = true;
   nextRound();
@@ -59,7 +81,7 @@ async function nextRound() {
   // (it hides the image if the file is really gone) and try a different pair.
   let round = null;
   for (let attempt = 0; attempt < LOAD_ATTEMPTS && !round; attempt++) {
-    const next = await api("/api/round", { streak: solo.streak, seen: solo.seen });
+    const next = await api("/api/round", { streak: solo.streak, seen: solo.seen, topicIds: solo.topic?.ids });
     if (!next) { solo.busy = false; return; }
     solo.seen.push(imageId(next.left), imageId(next.right));
     const loaded = await Promise.all([loadImage($("left-img"), next.left), loadImage($("right-img"), next.right)]);
@@ -117,12 +139,12 @@ async function submit(choice) {
     const earned = SPEED_BONUS.find((b) => answeredMs <= b.withinMs)?.points ?? 0;
     solo.streak += 1;
     if (earned) showBonus(earned);
-    if (points() > solo.best) {
+    if (!solo.topic && points() > solo.best) {
       solo.best = points();
       writeBest(solo.best);
     }
     // Only the round that first passes the old record (and only if there was one).
-    const passedRecord = solo.bestAtStart > 0 && before <= solo.bestAtStart && points() > solo.bestAtStart;
+    const passedRecord = !solo.topic && solo.bestAtStart > 0 && before <= solo.bestAtStart && points() > solo.bestAtStart;
     verdict = (earned ? `Correct! Speed bonus +${earned}.` : "Correct!") + (passedRecord ? " New best!" : "");
   } else {
     solo.runOver = true;
@@ -133,7 +155,7 @@ async function submit(choice) {
     verdict = `${why} The answer was "${label(res.correctChoice)}". ${total}`;
   }
   $("streak").textContent = solo.streak;
-  $("best").textContent = solo.best;
+  if (!solo.topic) $("best").textContent = solo.best;
   showResult(verdict, solo.runOver ? "Play again" : "Next");
   $("next-btn").focus({ preventScroll: true });
   announce(verdict);
@@ -166,16 +188,6 @@ async function api(path, body = {}, { quiet = false } = {}) {
     showResult("", "Try again");
     return null;
   }
-}
-
-// Remembered image IDs (votes, reports). localStorage can throw in private
-// windows; the game still works without it (repeats then count, as before).
-function readIds(key) {
-  try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch { return new Set(); }
-}
-function remember(set, key, ...ids) {
-  for (const id of ids) set.add(id);
-  try { localStorage.setItem(key, JSON.stringify([...set].slice(-MAX_REMEMBERED))); } catch { /* ignore */ }
 }
 
 function readBest() {

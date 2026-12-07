@@ -74,7 +74,15 @@ Approved for Phase 4, multiplayer (2026-11-30):
 | Reconnect | A reload or dropped connection rejoins with the same score (player ID kept for the tab session); the page retries up to 8 times. A party can be joined mid-game. |
 | Multiplayer and stats | Multiplayer answers don't count toward the crowd stats, and there is no Report button. Nicknames exist only in the room. |
 
-Provisional, not yet specified: data-driven difficulty (Phase 4).
+Approved for Phase 5 (2026-12-06):
+
+| Behavior | Counts as working |
+|---|---|
+| Tiers from votes | `ingest.py --retier-votes` re-tiers every active image with 5+ votes by the share of players it fooled (judged an AI image human, or a human work AI): under 25% easy, 25–50% medium, over 50% hard. Images with fewer votes keep their rule tier. `--retier` (rules) ends by applying the vote tiers again, so votes always win. |
+| Most Fooling gallery | A button on the start card opens the 30 active images (5+ votes) with the highest share fooled. An image this device has seen revealed (solo or multiplayer; `localStorage` list `pencilslop-seen`, seeded from earlier votes) shows the picture, AI-generated or Human-made, title and artist for human works, and "% of N fooled". The rest show closed curtains, rank and share; the server (`POST /api/fooling` with the seen IDs) sends no image or answer for them. "N of 30 found" counter; Escape or Back closes. |
+| Multiplayer countdown | Before round 1 (Party and Head-to-head), a large 3-2-1 over the closed curtains; answers are refused until it ends. |
+| Party streak flame | A player with 3+ correct answers in a row gets "🔥N in a row!" in their result line, and the reveal lists up to 5 players on a streak ("On fire: Ana 🔥4"). Kept by the room, reset by a wrong answer or no answer. |
+| Topic runs (solo) | An optional Topic field on the start card (2–40 characters). The Worker returns the 60 closest AI and 60 closest human images by title meaning (Workers AI embeddings, `src/topics.js`), as one list closest-first. Each slot still picks AI or human with the normal odds, then one of the 5 closest unseen matches of that kind; when those run out the run continues with normal picks. Tiers don't apply. Generator names and other giveaways ("Midjourney", "SDXL", "AI generated", file numbers) are removed from titles and from the search before matching; a search with nothing left ("AI generated") is refused. The clock post shows the topic in place of Best, topic runs never change the best score, votes count as usual. Play again keeps the topic. |
 
 ## Architecture
 
@@ -97,12 +105,12 @@ Nightly (GitHub Actions, .github/workflows/nightly-ingest.yml):
 
 ### Data and state
 
-- **D1 `images`**: the catalog. It is the source of truth for whether an image is AI, its credit and license, its evidence, whether it is active, its report count, and its vote counts.
+- **D1 `images`**: the catalog. It is the source of truth for whether an image is AI, its credit and license, its evidence, whether it is active, its report count, and its vote counts. `topic_vec` holds each title's meaning vector for topic runs (filled by the Worker on the first search after an image is added; migration 0005).
 - **D1 `rejected`**: every source refused by a rule or a reject command. The ingest never fetches these again.
 - **D1 `rounds`**: every served pair, its timestamp, and its choice once answered. This lets the server check answers and reject repeats.
 - **D1 `reports`**: one row per (round, image) report. `images.reports` is the running count.
 - **`public/img/`**: the image files, committed to git and deployed as static assets. A file without an `images` row is never served in a round.
-- **Browser**: only the current streak, the image IDs seen this run, the timer, and in `localStorage` the personal best and the IDs of images this device has voted on and reported.
+- **Browser**: only the current streak, the image IDs seen this run, the topic match list, the timer, and in `localStorage` the personal best and the IDs of images this device has seen, voted on and reported.
 
 ### Interaction loop
 
@@ -119,7 +127,7 @@ Play → curtains closed → `POST /api/round` with streak and seen IDs (active 
 
 ### Structure rules
 
-- Server code in `src/`: `worker.js` (solo API and routing), `room.js` (multiplayer rooms), `catalog.js` (pair picking and reveal rules shared by both). Presentation only in `public/`: `gallery.js` (shared screen pieces), `game.js` (solo), `party.js` (multiplayer). Catalog changes only through `scripts/ingest.py`, never hand-written SQL.
+- Server code in `src/`: `worker.js` (solo API and routing), `room.js` (multiplayer rooms), `catalog.js` (pair picking and reveal rules shared by both), `topics.js` (topic matching). Presentation only in `public/`: `gallery.js` (shared screen pieces), `game.js` (solo), `party.js` (multiplayer), `fooling.js` (Most Fooling gallery). Catalog changes only through `scripts/ingest.py`, never hand-written SQL.
 - Schema changes are new files in `migrations/`, applied with `wrangler d1 migrations apply`.
 - Publish order is images live first, then rows. Always `git pull` before deploying by hand, because the nightly job commits images.
 - Images are hidden (`active = 0`), never deleted, so past rounds stay valid.
@@ -127,6 +135,8 @@ Play → curtains closed → `POST /api/round` with streak and seen IDs (active 
 
 ### Decisions and changes
 
+- **Topic search by meaning, on the free tier** (2026-12-06, Developer chose meaning over plain word match). Workers AI `bge-small-en-v1.5` (1,841 neurons per million tokens; free allocation 10,000 neurons a day, shared with any other project on the account). Embedding the whole catalog costs about 20 neurons once; a search well under 1. Vectors are stored 8-bit so a search stays inside the free plan's 10 ms CPU. Trade-off: titles are the only text, many AI titles are vague, and sci-fi subjects are mostly AI images, so a topic like "robot" finds few human matches (the AI/human odds stay the normal ones).
+- **Vote tiers replace rule tiers where votes exist** (2026-12-06, Developer approved cutoffs 25% / 50%). On the first live run 161 images had 5+ votes and 118 changed tier, 101 of them to an easier tier: players spot most images more often than the rules predicted.
 - **Museum redesign** (2026-11-16, Developer). Replaced the Kahoot-style look with a gallery: frames, curtains, a clock between the pieces. The pitch listed a gallery as one of its branding options.
 - **One vote per device without tracking** (2026-11-17, Developer asked for one vote per device per image). The browser remembers its own votes instead of the server storing a device ID: it's equally easy to defeat by clearing storage, but keeps the pitch's "no personal data" promise.
 - **Rule-based tiers until votes exist** (2026-11-16, Developer). The pitch planned hand-assigned tiers, but the catalog grows with no manual review, and only 8 images had 3+ votes. Tiers come from source signals instead (museum popularity flags, AI upload year as a proxy for generator quality). Phase 4 is meant to re-rank by how often each image fooled players. Trade-off: upload year is only a rough stand-in for how convincing an AI image is.

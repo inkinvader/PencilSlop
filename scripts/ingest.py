@@ -34,6 +34,9 @@ Usage:
   python scripts/ingest.py --remote --recheck-images      apply the image checks to the active
                                                           catalog (also fills missing hashes)
   python scripts/ingest.py --remote --retier              set tiers on existing images by the rules
+                                                          (then --retier-votes, so votes still win)
+  python scripts/ingest.py --remote --retier-votes        set tiers by how often players were fooled,
+                                                          for images with VOTE_TIER_MIN_VOTES+ votes
   python scripts/ingest.py --remote --add-own DIR --tool NAME
                                                           add the developer's own AI images from DIR
                                                           (title = file name; same normalization and
@@ -725,6 +728,38 @@ def retier(store):
 
     store.execute([f"UPDATE images SET tier = {t} WHERE id = {sql(i)};" for i, t in tiers.items()])
     print(f"  set tiers on {len(tiers)} images; {len(rows) - len(tiers)} not found at their source (unchanged)")
+    retier_by_votes(store)                       # player evidence overrides the source rules
+
+
+# Tiers from players' votes: the share of players an image fooled (judged an AI
+# image human, or a human work AI). Images with fewer votes keep their rule tier.
+VOTE_TIER_MIN_VOTES = 5
+VOTE_TIER_MEDIUM_FROM = 0.25     # fooled share at which an image becomes medium
+VOTE_TIER_HARD_ABOVE = 0.50      # fooled share above which an image becomes hard
+
+
+def vote_tier(fooled_share):
+    if fooled_share > VOTE_TIER_HARD_ABOVE:
+        return 3
+    return 2 if fooled_share >= VOTE_TIER_MEDIUM_FROM else 1
+
+
+def retier_by_votes(store):
+    rows = store.query(
+        "SELECT id, is_ai, tier, votes_ai, votes_real FROM images "
+        f"WHERE active = 1 AND votes_ai + votes_real >= {VOTE_TIER_MIN_VOTES}")
+    changes, moved = [], {}
+    for r in rows:
+        fooled = r["votes_real"] if r["is_ai"] else r["votes_ai"]
+        tier = vote_tier(fooled / (r["votes_ai"] + r["votes_real"]))
+        if tier != r["tier"]:
+            changes.append(f"UPDATE images SET tier = {tier} WHERE id = {sql(r['id'])};")
+            key = f"{r['tier']}->{tier}"
+            moved[key] = moved.get(key, 0) + 1
+    store.execute(changes)
+    names = {1: "easy", 2: "medium", 3: "hard"}
+    detail = ", ".join(f"{n} {names[int(k[0])]}->{names[int(k[-1])]}" for k, n in sorted(moved.items()))
+    print(f"  {len(rows)} images have {VOTE_TIER_MIN_VOTES}+ votes; {len(changes)} changed tier" + (f" ({detail})" if detail else ""))
 
 
 def publish(store, target, rows):
@@ -749,6 +784,7 @@ def main():
     ap.add_argument("--recheck-ai", action="store_true")
     ap.add_argument("--recheck-images", action="store_true")
     ap.add_argument("--retier", action="store_true", help="set tiers on existing images by the rules")
+    ap.add_argument("--retier-votes", action="store_true", help="set tiers by how often players were fooled")
     ap.add_argument("--check-files", action="store_true", help="hide active images the site can't serve")
     ap.add_argument("--add-own", metavar="DIR", help="add the developer's own AI images from DIR")
     ap.add_argument("--set-own-tool", metavar="NAME", help="generator recorded for the developer's own images")
@@ -769,6 +805,8 @@ def main():
         recheck_images(store)
     elif args.retier:
         retier(store)
+    elif args.retier_votes:
+        retier_by_votes(store)
     elif args.check_files:
         hide_unservable(store)
     elif args.find_robots:

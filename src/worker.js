@@ -3,17 +3,21 @@
 // /api/* requests reach this code.
 //
 // Solo game:
-//   POST /api/round   { streak, seen } -> { roundId, left, right, seconds }   (no answer included)
+//   POST /api/topic   { topic }        -> { topicIds }   images matching a topic, closest first
+//   POST /api/round   { streak, seen, topicIds? } -> { roundId, left, right, seconds }   (no answer included)
 //   POST /api/answer  { roundId, choice, countLeft, countRight } -> truth, credits, prior crowd votes
 //                     (countLeft/countRight false: this device already voted on that image)
 //   POST /api/report  { roundId, side }   -> flag an image from an answered round
 //   POST /api/missing { roundId, side }   -> an image failed to load; hidden if its file is gone
+//   POST /api/fooling { seen }            -> the Most Fooling gallery; only images in `seen`
+//                                            (this device has seen them) are shown in full
 // Multiplayer (see room.js):
 //   POST /api/rooms   { mode }            -> { code }   create a party or head-to-head room
 //   GET  /api/rooms/CODE/ws               -> WebSocket into that room
 
 import { pickPair, loadImages, correctChoiceFor, reveal, imagePath } from "./catalog.js";
 import { Room, MODES, ROOM_CODE } from "./room.js";
+import { topicMatches, TOPIC_MAX_CHARS } from "./topics.js";
 
 export { Room };   // the Durable Object class must be exported by the main module
 
@@ -21,7 +25,11 @@ const ROUND_SECONDS = 10;
 const GRACE_MS = 3000;                 // allowance for network latency on the timer
 const REPORTS_TO_HIDE = 3;             // an image with this many reports stops being served
 const MAX_SEEN = 300;                  // most image IDs a run can ask to skip
+const MAX_TOPIC_IDS = 120;             // topics.js returns at most 60 of each kind
 const CHOICES = ["left", "right", "both", "neither", "timeout"];
+const FOOLING_TOP = 30;                // images in the Most Fooling gallery
+const FOOLING_MIN_VOTES = 5;           // fewer votes than this is too little evidence
+const MAX_SEEN_IDS = 5000;             // same bound as the page's remembered lists
 const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";   // no I or O: easy to read aloud
 const CODE_ATTEMPTS = 10;
 
@@ -29,10 +37,12 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     try {
+      if (request.method === "POST" && pathname === "/api/topic") return await topic(request, env);
       if (request.method === "POST" && pathname === "/api/round") return await newRound(request, env);
       if (request.method === "POST" && pathname === "/api/answer") return await answer(request, env);
       if (request.method === "POST" && pathname === "/api/report") return await report(request, env);
       if (request.method === "POST" && pathname === "/api/missing") return await missing(request, env);
+      if (request.method === "POST" && pathname === "/api/fooling") return await fooling(request, env);
       if (request.method === "POST" && pathname === "/api/rooms") return await createRoom(request, env);
       const ws = pathname.match(/^\/api\/rooms\/([A-Z]{4})\/ws$/);
       if (ws) return await roomStub(env, ws[1]).fetch(request);
@@ -53,11 +63,10 @@ export default {
 async function newRound(request, env) {
   const body = await request.json().catch(() => ({}));
   const streak = Number.isInteger(body.streak) && body.streak > 0 ? body.streak : 0;
-  const seen = Array.isArray(body.seen)
-    ? body.seen.filter((id) => typeof id === "string" && /^[0-9a-f]{16}$/.test(id)).slice(-MAX_SEEN)
-    : [];
+  const seen = imageIds(body.seen).slice(-MAX_SEEN);
+  const topicIds = imageIds(body.topicIds).slice(0, MAX_TOPIC_IDS);
 
-  const pair = await pickPair(env, streak, seen);
+  const pair = await pickPair(env, streak, seen, topicIds.length ? topicIds : null);
   if (!pair) return json({ error: "Catalog too small" }, 500);
   const [left, right] = pair;
 
@@ -67,6 +76,23 @@ async function newRound(request, env) {
   ).bind(roundId, left, right, Date.now()).run();
 
   return json({ roundId, left: imagePath(left), right: imagePath(right), seconds: ROUND_SECONDS });
+}
+
+// A topic run: the images whose titles are closest in meaning to the topic. The
+// page sends the list back with each /api/round. It holds only image IDs, mixed
+// AI and human, so it doesn't reveal answers.
+async function topic(request, env) {
+  const { topic } = await request.json().catch(() => ({}));
+  const text = typeof topic === "string" ? topic.replace(/[\u0000-\u001f\u007f]/g, "").trim() : "";
+  if (text.length < 2 || text.length > TOPIC_MAX_CHARS) return json({ error: `Topics are 2 to ${TOPIC_MAX_CHARS} characters` }, 400);
+  const topicIds = await topicMatches(env, text);
+  if (!topicIds) return json({ error: "Try a different topic" }, 400);
+  return json({ topicIds });
+}
+
+// Valid image IDs from a request field (anything else is dropped).
+function imageIds(list) {
+  return Array.isArray(list) ? list.filter((id) => typeof id === "string" && /^[0-9a-f]{16}$/.test(id)) : [];
 }
 
 // Check an answer, record votes, and reveal. Crowd numbers are the counts
@@ -161,6 +187,26 @@ async function missing(request, env) {
   if (file.ok) return json({ hidden: false });
   await env.DB.prepare("UPDATE images SET active = 0 WHERE id = ?").bind(imageId).run();
   return json({ hidden: true });
+}
+
+// The images that fooled the largest share of players (judged an AI image human,
+// or a human work AI). An entry this device hasn't seen is locked: rank and share
+// only, no image or answer, so the gallery can't be used to peek ahead.
+async function fooling(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const seen = new Set(imageIds(body.seen).slice(-MAX_SEEN_IDS));
+  const { results } = await env.DB.prepare(
+    `SELECT id, is_ai, title, artist, source_url, license, votes_ai, votes_real,
+            CAST(CASE WHEN is_ai = 1 THEN votes_real ELSE votes_ai END AS REAL) / (votes_ai + votes_real) AS fooled
+     FROM images WHERE active = 1 AND votes_ai + votes_real >= ?
+     ORDER BY fooled DESC, votes_ai + votes_real DESC LIMIT ?`
+  ).bind(FOOLING_MIN_VOTES, FOOLING_TOP).all();
+  const entries = results.map((r, i) => {
+    const entry = { rank: i + 1, fooledPct: Math.round(r.fooled * 100), votes: r.votes_ai + r.votes_real };
+    if (seen.has(r.id)) Object.assign(entry, { unlocked: true, image: imagePath(r.id), ...reveal(r) });
+    return entry;
+  });
+  return json({ entries, found: entries.filter((e) => e.unlocked).length });
 }
 
 function voteStatement(env, id, judgedAI) {

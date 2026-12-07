@@ -199,9 +199,11 @@ async function roundStarts(msg) {
   if (room.round === msg.n) send({ type: "loaded", round: msg.n });
 }
 
-// Everyone has the pair: open the curtains, then the clock runs. A late joiner
-// gets only the time that's left.
+// Everyone has the pair: (round 1: count down 3-2-1), open the curtains, then the
+// clock runs. A late joiner gets only the time that's left.
 async function answersOpen(msg) {
+  if (msg.n !== room.round) return;
+  if (msg.countdownMs > 0) await countdown(msg.countdownMs);
   if (msg.n !== room.round) return;
   await setCurtains(true);
   if (msg.n !== room.round || room.answered) return;
@@ -212,6 +214,31 @@ async function answersOpen(msg) {
     setAnswersEnabled(false);
     if (!room.answered) showResult("Time's up. Waiting for the reveal…");
   }, 10);
+}
+
+// A large 3, 2, 1 over the closed curtains; resolves when it reaches zero.
+function countdown(ms) {
+  const box = $("countdown");
+  const end = performance.now() + ms;
+  announce("Get ready.");
+  return new Promise((resolve) => {
+    const tick = () => {
+      const left = Math.ceil((end - performance.now()) / 1000);
+      if (left <= 0) {
+        box.hidden = true;
+        return resolve();
+      }
+      if (box.textContent !== String(left)) {
+        box.textContent = left;
+        box.classList.remove("pop");
+        void box.offsetWidth;                // restart the pop animation for each number
+        box.classList.add("pop");
+      }
+      box.hidden = false;
+      setTimeout(tick, 100);
+    };
+    tick();
+  });
 }
 
 function answer(choice) {
@@ -247,18 +274,19 @@ function showRoundResult(msg) {
       : `${winner.name} won the round. ${mine?.correct ? "You were right, but slower." : truth} ${score}`;
   } else {
     const place = placeOf(msg.standings, room.you);
-    line = (mine?.correct ? `Correct! +${mine.points}.` : mine?.choice === "timeout" ? `No answer. ${truth}` : `Wrong. ${truth}`)
+    const flame = mine?.streak >= msg.streakFlame ? ` 🔥${mine.streak} in a row!` : "";
+    line = (mine?.correct ? `Correct! +${mine.points}.${flame}` : mine?.choice === "timeout" ? `No answer. ${truth}` : `Wrong. ${truth}`)
       + ` You're ${ordinal(place)} of ${msg.standings.length}.`;
   }
   showResult(line + (msg.n < msg.total ? " Next round soon…" : ""));
-  if (msg.mode === "party") showMeters(msg.results, msg.correctChoice);
+  if (msg.mode === "party") showMeters(msg.results, msg.correctChoice, msg.streakFlame);
   announce(line);
 }
 
 // Kahoot-style meters: one bar per answer, as tall as its share of the players,
 // in the same order as the answer buttons on this screen. The correct answer's bar
 // stays bright with a check mark; the others dim.
-function showMeters(results, correctChoice) {
+function showMeters(results, correctChoice, streakFlame) {
   const order = STACKED.matches ? ["left", "right", "both", "neither"] : ["left", "both", "neither", "right"];
   const counts = Object.fromEntries(order.map((c) => [c, results.filter((r) => r.choice === c).length]));
   const most = Math.max(1, ...Object.values(counts));
@@ -276,6 +304,12 @@ function showMeters(results, correctChoice) {
   }));
   const silent = results.filter((r) => r.choice === "timeout").length;
   if (silent) meters.append(el("span", "meter-none", `${silent} no answer`));
+  // Players on a streak of streakFlame+ correct answers, longest first (at most 5).
+  const onFire = results.filter((r) => r.streak >= streakFlame)
+    .sort((a, b) => b.streak - a.streak || a.name.localeCompare(b.name)).slice(0, 5);
+  if (onFire.length) {
+    meters.append(el("span", "meter-fire", "On fire: " + onFire.map((r) => `${r.name} 🔥${r.streak}`).join(" · ")));
+  }
   meters.setAttribute("aria-label", "Answers: " + order.map((c) => `${counts[c]} ${label(c)}`).join(", ")
     + (silent ? `, ${silent} no answer` : "") + `. Correct: ${label(correctChoice)}.`);
   meters.hidden = false;
