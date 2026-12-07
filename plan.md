@@ -68,7 +68,9 @@ Phase 5, final features (approved 2026-12-06):
 29. [x] Most Fooling gallery. Tested locally (desktop and phone).
 30. [x] Topic runs. Tested locally (desktop and phone).
 31. [x] Deploy (migration 0005 first), check live. 2026-12-06: migration confirmed remote; live /api/topic "the sea" 3.3 s on first search (embeds catalog), "cats" 0.3 s after, "AI generated" refused; /api/fooling on a fresh device: 30 entries, 0 found, nothing leaked. No live votes cast.
-32. [ ] Developer: play-test the new features (topic runs, gallery, party countdown and flame).
+32. [x] Back to the menu from anywhere (Developer, 2026-12-06: a topic or mode couldn't be left without losing on purpose). The logo, labelled "◂ Menu", reloads to the start screen; it asks first only if a streak or a room would be lost. Phone bonus badge no longer overlaps the clock.
+33. [x] Most Fooling: top 10, AI images only (Developer, 2026-12-06: mixed top 30 fell below 50% fooled fast).
+34. [ ] Developer: play-test the new features (topic runs, gallery, party countdown and flame).
 
 ## Testing and evidence
 
@@ -157,3 +159,6 @@ None yet (first review at the end of Phase 3).
 - Party (3 players, 4 rounds): 3, 2, 1 shown before round 1 (~3.2 s until the curtains opened). The always-correct player got "🔥3 in a row!" at round 3 and "On fire: Ana 🔥3" in the reveal; no flame before 3. Head-to-head regression (3 rounds, Play again) unchanged.
 - Most Fooling: a fresh device saw 0 found and only curtains; the API sent no image, kind or title for locked entries. With 3 seen IDs, exactly those 3 tiles showed. A solo round added its 2 images to the seen list. Escape returned to the start card.
 - Topic runs: first search 2.3 s (embeds the 254 local titles), later searches 0.2–0.6 s. "the sea" matched Seascape, Étretat, A Marine, Sea View. "AI generated" was refused with "Try a different topic", shown on the start card. A "the sea" run showed sea paintings, the clock post read "Topic: the sea", and a 9-point topic run left a best of 7 unchanged. Found and fixed: after pressing Enter in the Topic field, keyboard answers typed into the field (focus now leaves it when a run starts).
+- Back to the menu (desktop and phone): mid topic run at streak 1, the logo asked "Leave this run? Your streak of 1 ends here."; Cancel stayed in the run, OK returned to the start card with the Topic field empty. After a lost run it returned without asking. Mid party game it asked "Leave room PVDS?" and returned with ?room= gone. Party countdown/flame test rerun: unchanged.
+- Phone bonus badge at 320 and 390 px, streaks 3/12/104 with bonuses +6/+14/+28: no overlap with the clock (it overlapped from 2-digit streaks before).
+- Most Fooling now AI only: local catalog has 9 AI images with 5+ votes, all shown curtained, 100% to 33% fooled.

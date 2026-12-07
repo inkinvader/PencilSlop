@@ -26,6 +26,9 @@ const solo = {
 };
 
 $("best").textContent = solo.best;
+// Going back to the menu mid-run ends the streak (best is already saved).
+gallery.leaveChecks.push(() => (gallery.onAnswer === submit && !solo.runOver && solo.streak > 0
+  ? `Leave this run? Your streak of ${solo.streak} ends here.` : null));
 $("start-btn").addEventListener("click", startRun);
 $("topic").addEventListener("keydown", (e) => { if (e.key === "Enter") startRun(); });
 $("next-btn").addEventListener("click", () => {

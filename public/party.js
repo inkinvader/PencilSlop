@@ -30,6 +30,7 @@ $("final-again").addEventListener("click", () => send({ type: "again" }));
 $("lobby-leave").addEventListener("click", leaveRoom);
 $("final-leave").addEventListener("click", leaveRoom);
 $("copy-link").addEventListener("click", copyInvite);
+gallery.leaveChecks.push(() => (room.lobby ? `Leave room ${room.code}?` : null));
 
 // An invite link (?room=CODE) fills in the code.
 const invited = new URLSearchParams(location.search).get("room");
@@ -109,7 +110,7 @@ function send(msg) {
 function leaveRoom() {
   room.leaving = true;
   room.ws?.close();
-  location.href = location.pathname;          // back to the start screen, without ?room=
+  goHome();
 }
 
 // --------------------------------------------------------------------------

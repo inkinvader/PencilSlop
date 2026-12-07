@@ -82,6 +82,12 @@ body {
   padding: 0 var(--pad);
 }
 .post-logo { display: block; height: 75px; width: auto; }  /* desktop only */
+/* The logo is the way back to the menu; the label says so. */
+.home-link { display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; border-radius: 8px; }
+.home-label { font-size: 0.66rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.home-link:hover .home-label, .home-link:focus-visible .home-label { color: var(--velvet); }
+.home-link:hover .post-logo { transform: scale(1.05); }
+.post-logo { transition: transform 150ms ease-out; }
 
 /* ---------- Gallery ---------- */
 
@@ -486,7 +492,8 @@ body {
 
   /* Top row: logo, streak, clock, best */
   .clockpost { height: var(--strip-h); flex-direction: row; gap: 16px; }
-  .post-logo { height: 40px; }
+  .post-logo { height: 36px; }
+  .home-label { font-size: 0.55rem; letter-spacing: 0.1em; }
   .stat { min-width: 56px; }
   .stat-label { font-size: 0.66rem; }
   .stat strong { font-size: 1.25rem; }

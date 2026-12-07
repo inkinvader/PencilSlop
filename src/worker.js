@@ -27,7 +27,7 @@ const REPORTS_TO_HIDE = 3;             // an image with this many reports stops 
 const MAX_SEEN = 300;                  // most image IDs a run can ask to skip
 const MAX_TOPIC_IDS = 120;             // topics.js returns at most 60 of each kind
 const CHOICES = ["left", "right", "both", "neither", "timeout"];
-const FOOLING_TOP = 30;                // images in the Most Fooling gallery
+const FOOLING_TOP = 10;                // AI images in the Most Fooling gallery
 const FOOLING_MIN_VOTES = 5;           // fewer votes than this is too little evidence
 const MAX_SEEN_IDS = 5000;             // same bound as the page's remembered lists
 const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";   // no I or O: easy to read aloud
@@ -189,16 +189,16 @@ async function missing(request, env) {
   return json({ hidden: true });
 }
 
-// The images that fooled the largest share of players (judged an AI image human,
-// or a human work AI). An entry this device hasn't seen is locked: rank and share
-// only, no image or answer, so the gallery can't be used to peek ahead.
+// The AI images that fooled the largest share of players (judged them human-made).
+// AI only: the point is the fakes that passed. An entry this device hasn't seen is
+// locked: rank and share only, no image, so the gallery can't be used to peek ahead.
 async function fooling(request, env) {
   const body = await request.json().catch(() => ({}));
   const seen = new Set(imageIds(body.seen).slice(-MAX_SEEN_IDS));
   const { results } = await env.DB.prepare(
     `SELECT id, is_ai, title, artist, source_url, license, votes_ai, votes_real,
-            CAST(CASE WHEN is_ai = 1 THEN votes_real ELSE votes_ai END AS REAL) / (votes_ai + votes_real) AS fooled
-     FROM images WHERE active = 1 AND votes_ai + votes_real >= ?
+            CAST(votes_real AS REAL) / (votes_ai + votes_real) AS fooled
+     FROM images WHERE active = 1 AND is_ai = 1 AND votes_ai + votes_real >= ?
      ORDER BY fooled DESC, votes_ai + votes_real DESC LIMIT ?`
   ).bind(FOOLING_MIN_VOTES, FOOLING_TOP).all();
   const entries = results.map((r, i) => {

@@ -17,7 +17,12 @@ const SEEN_KEY = "pencilslop-seen";
 const VOTED_KEY = "pencilslop-voted";
 
 const $ = (id) => document.getElementById(id);
-const gallery = { curtainsOpen: false, clockFrame: 0, onAnswer: null, seen: null };
+const gallery = {
+  curtainsOpen: false, clockFrame: 0, onAnswer: null, seen: null,
+  // Each mode adds a check here: it returns a question to confirm before going back
+  // to the menu when leaving would lose something (a streak, a room), else null.
+  leaveChecks: [],
+};
 gallery.seen = readIds(SEEN_KEY);
 if (!gallery.seen.size) for (const id of readIds(VOTED_KEY)) gallery.seen.add(id);
 
@@ -40,6 +45,20 @@ document.addEventListener("keydown", (e) => {
     gallery.onAnswer(choice);
   }
 });
+
+// The logo goes back to the menu (start screen) from any screen.
+$("home-link").addEventListener("click", (e) => {
+  e.preventDefault();
+  const question = gallery.leaveChecks.map((check) => check()).find(Boolean);
+  if (question && !confirm(question)) return;
+  goHome();
+});
+
+// Reloading the page is the one way back to the menu: every mode starts clean,
+// and a room connection closes with the page. Drops ?room= so it isn't rejoined.
+function goHome() {
+  location.href = location.pathname;
+}
 
 function answerTo(handler) {
   gallery.onAnswer = handler;
