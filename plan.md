@@ -67,7 +67,7 @@ Phase 5, final features (approved 2026-12-06):
 28. [x] Party countdown and streak flame. Tested locally (3 players).
 29. [x] Most Fooling gallery. Tested locally (desktop and phone).
 30. [x] Topic runs. Tested locally (desktop and phone).
-31. [ ] Deploy (migration 0005 first), check live.
+31. [x] Deploy (migration 0005 first), check live. 2026-12-06: migration confirmed remote; live /api/topic "the sea" 3.3 s on first search (embeds catalog), "cats" 0.3 s after, "AI generated" refused; /api/fooling on a fresh device: 30 entries, 0 found, nothing leaked. No live votes cast.
 32. [ ] Developer: play-test the new features (topic runs, gallery, party countdown and flame).
 
 ## Testing and evidence
