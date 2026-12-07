@@ -451,7 +451,6 @@ body {
   font: 900 clamp(7rem, 26vw, 14rem) / 1 var(--serif); color: var(--gold);
   -webkit-text-stroke: 3px var(--gold-dark);
   text-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
-  background: radial-gradient(circle at center, rgba(20, 10, 5, 0.55), rgba(20, 10, 5, 0.25) 45%, transparent 75%);
 }
 .countdown[hidden] { display: none; }
 .countdown.pop { animation: countdown-pop 900ms ease-out both; }
