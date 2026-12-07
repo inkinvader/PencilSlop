@@ -168,7 +168,9 @@ export class Room extends DurableObject {
       if (other !== ws && other.deserializeAttachment()?.id === playerId) other.close(4000, "Opened elsewhere");
     }
     ws.serializeAttachment({ id: playerId });
-    if (!s.hostId || !this.connectedIds().includes(s.hostId)) s.hostId = playerId;
+    // The room's maker stays host, also after a reload or a dropped connection. If
+    // the host is gone for good, the other pages give up after HOST_GONE_MS (party.js).
+    if (!s.hostId) s.hostId = playerId;
     await this.save();
 
     send(ws, { type: "welcome", you: playerId });
@@ -185,7 +187,6 @@ export class Room extends DurableObject {
     const id = ws.deserializeAttachment()?.id;
     if (!s || !id) return;
     const ids = this.connectedIds().filter((other) => other !== id);
-    if (s.hostId === id && ids.length) s.hostId = ids[0];
     await this.save();
     this.broadcastLobby(ws);
     // Don't make everyone wait for someone who left.

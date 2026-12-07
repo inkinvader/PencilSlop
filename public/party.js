@@ -5,6 +5,10 @@
 
 const NAME_KEY = "pencilslop-nickname";
 const RECONNECT_TRIES = 8;
+// The host's connection dropped: wait this long for them to come back (a reload,
+// a network blip), then tell the players and go back to the menu.
+const HOST_GONE_MS = 10000;
+const HOST_GONE_NOTICE_MS = 3000;            // how long "Lost connection to the host." shows first
 const MODE_TITLE = { party: "Party room", duel: "Head-to-head" };
 // Answer meters: each answer's plaque metal and symbol, as on the answer buttons.
 const METER_STYLE = {
@@ -183,8 +187,7 @@ function showLobby(lobby) {
   $("lobby-wait").hidden = isHost();
   $("lobby-error").hidden = true;
 
-  // A new host mid-reveal (the old one left) gets the Next button.
-  if (lobby.phase === "reveal" && room.revealLine && !$("result").hidden) showRevealControls();
+  watchHost(lobby);
 
   const inLobby = lobby.phase === "lobby";
   $("lobby").hidden = !inLobby;
@@ -285,12 +288,34 @@ function showRoundResult(msg) {
   announce(line);
 }
 
-// After a reveal the room waits for the host: the host gets the Next button,
-// everyone else a waiting note. Called again if the host changes meanwhile.
+// After a reveal the room waits for the host: the host gets the Next button
+// (on phones it floats at the bottom of the screen, so no scrolling to find it),
+// everyone else a waiting note.
 function showRevealControls() {
   const last = room.round >= room.total;
   if (isHost()) showResult(room.revealLine, last ? "Final scores" : "Next round");
   else showResult(`${room.revealLine} Waiting for the host…`);
+  $("next-btn").classList.toggle("float-next", isHost());
+}
+
+// The host's connection dropped (lobby update with the host not connected): wait
+// HOST_GONE_MS for them to come back, then say so and return to the menu.
+function watchHost(lobby) {
+  const host = lobby.players.find((p) => p.id === lobby.hostId);
+  const gone = lobby.hostId !== room.you && host && !host.connected;
+  if (!gone) {
+    clearTimeout(room.hostTimer);
+    room.hostTimer = null;
+    return;
+  }
+  if (room.hostTimer) return;
+  room.hostTimer = setTimeout(() => {
+    room.leaving = true;
+    room.ws?.close();
+    showError("Lost connection to the host. Going back to the menu…");
+    announce("Lost connection to the host.");
+    setTimeout(goHome, HOST_GONE_NOTICE_MS);
+  }, HOST_GONE_MS);
 }
 
 // The host's Next button (shared with solo; game.js ignores it during a room).
