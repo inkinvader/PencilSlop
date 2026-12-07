@@ -33,9 +33,8 @@ $("best").textContent = solo.best;
 gallery.leaveChecks.push(() => (gallery.onAnswer === submit && !solo.runOver && solo.streak > 0
   ? `Leave this run? Your streak of ${solo.streak} ends here.` : null));
 $("start-btn").addEventListener("click", startRun);
-$("topic").addEventListener("keydown", (e) => { if (e.key === "Enter") startRun(); });
-// Topic buttons toggle on and off; Play starts a run mixing every picked topic
-// and the typed one.
+// Topic buttons toggle on and off; Play starts a run showing images that fit ANY
+// picked topic.
 for (const pick of TOPIC_PICKS) {
   const btn = document.createElement("button");
   btn.className = "topic-pick";
@@ -49,15 +48,13 @@ $("next-btn").addEventListener("click", () => {
   solo.runOver ? startRun() : nextRound();
 });
 
-// A run, or a topic run if topics are picked or typed on the start card (Play again
+// A run, or a topic run if topic buttons are picked on the start card (Play again
 // keeps them). Topic runs never change the best score: their images aren't the
 // usual difficulty mix.
 async function startRun() {
   if (solo.busy) return;
-  const typed = $("topic").value.trim();
   const topics = [...document.querySelectorAll(".topic-pick[aria-pressed=true]")].map((b) => b.textContent);
-  if (typed && !topics.includes(typed)) topics.push(typed);
-  const label = topics.join(", ");
+  const label = topics.join(" or ");
   if (!topics.length) solo.topic = null;
   else if (solo.topic?.label !== label) {
     solo.busy = true;
@@ -73,22 +70,27 @@ async function startRun() {
     if (failed >= 0) return;
     solo.topic = { label, ids: mergeTopics(results.map((res) => res.topicIds)) };
   }
-  document.activeElement?.blur();    // keyboard answers go to the game, not the Topic field
+  document.activeElement?.blur();    // keyboard answers go to the game, not a start-card button
   answerTo(submit);
   solo.streak = 0;
   solo.bonus = 0;
   solo.runOver = false;
   solo.seen = [];
   solo.bestAtStart = solo.best;
-  if (solo.topic) setStats("Streak", 0, "Topic", solo.topic.label);
+  // The clock post has room for one short name; several topics show as a count
+  // (the full list is the tooltip).
+  if (topics.length === 1) setStats("Streak", 0, "Topic", topics[0]);
+  else if (topics.length) setStats("Streak", 0, "Topics", `${topics.length} picked`);
   else setStats("Streak", 0, "Best", solo.best);
+  $("best").title = solo.topic ? solo.topic.label : "Best points total (streak + speed bonus)";
   $("bonus").hidden = true;          // appears only once a bonus is earned
   $("start").hidden = true;
   nextRound();
 }
 
-// Several topics: take each list's closest image in turn, so every topic is
-// represented near the front (the server uses the first 120 IDs).
+// Several topics ("or"): take each list's closest image in turn, so an image can
+// come from any picked topic and each is represented near the front (the server
+// uses the first 120 IDs).
 function mergeTopics(lists) {
   const merged = new Set();
   for (let i = 0; lists.some((list) => i < list.length); i++) {

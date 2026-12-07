@@ -271,10 +271,9 @@ body {
 /* ---------- Most Fooling gallery ---------- */
 
 .fooling-link { display: block; margin: 12px auto 0; }
-.topic-field { margin: 0 auto 14px; max-width: 300px; }
-.topic-error { margin: -6px 0 12px; }
-/* Topic buttons under Play: small wrapping chips */
-.topic-picks { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; max-width: 360px; margin: -4px auto 16px; }
+.topic-error { margin: -8px 0 12px; }
+/* Topic buttons above Play: small wrapping chips */
+.topic-picks { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; max-width: 360px; margin: 4px auto 16px; }
 .topic-picks-label { width: 100%; font-size: 0.8rem; color: var(--muted); }
 /* A picked topic turns grey (click again to drop it). */
 .topic-pick[aria-pressed="true"] { background: #d8d3ca; border-color: #a39b8f; color: #6f685e; }
