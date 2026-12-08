@@ -72,7 +72,7 @@ Phase 5, final features (approved 2026-12-06):
 33. [x] Most Fooling: top 10, AI images only (Developer, 2026-12-06: mixed top 30 fell below 50% fooled fast).
 34. [x] Topic buttons (10, pick several, then Play); 3-2-1 only before a room's first game, not solo or Play again (Developer, 2026-12-07).
 35. [x] Host reports images in rooms, playing along or not; challenge popup with link and QR code (Developer, 2026-12-07).
-36. [ ] Developer: play-test the new features (topic runs, gallery, party countdown and flame).
+36. [x] Developer: play-tested the new features in class (2026-12-07): topic runs, gallery, rooms, countdown, challenges.
 
 ## Testing and evidence
 
