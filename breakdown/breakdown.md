@@ -22,12 +22,12 @@ Replace the guidance under each heading below with your own content. Save images
 
 # PENCILSLOP
 
-Niko Kahler
-AET 330T AI Explorations, Fall 2026
+Niko Kahler\
+AET 330T AI Explorations, Fall 2026\
 December 7, 2026
 
-Try it: https://pencilslop.pencilslop.workers.dev
-Repository: https://github.com/inkinvader/PencilSlop
+Try it: <https://pencilslop.pencilslop.workers.dev>\
+Repository: <https://github.com/inkinvader/PencilSlop>
 
 ![A round on desktop: an AI image on the left and Claude Monet's Irises on the right, with the clock between them and the four answer plaques below](round-desktop.jpg)
 *A round in progress. Left, right, both, or neither could be AI. You have ten seconds.*
