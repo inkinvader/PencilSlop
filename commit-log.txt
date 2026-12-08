@@ -1,3 +1,174 @@
+commit 08e192b637184f93db1d819cf344c85b2f6fbd50
+Date:   2026-12-07 16:25:39 -0600
+Author: Niko Kahler
+
+Rooms: the host can report images, playing along or not; challenge popup with link and QR code
+
+Host reports go through the shared fileReport (catalog.js) under a room- stand-in round.
+Solo 'Challenge a friend' opens a popup: link, QR code, Copy, Share, Close.
+The QR drawing moved to gallery.js (drawQR) for the lobby and the popup.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 4234d5add2011fdd528b39ccd532d14f07820cd3
+Date:   2026-12-07 16:18:37 -0600
+Author: Niko Kahler
+
+Rooms: Next floats on phones; host leaving returns players to the menu
+
+- Host's Next button floats at the bottom of phone screens after a reveal;
+  answer meters stay in one row on short phones.
+- The room's maker stays host across reloads; if the host is gone 10 s,
+  players see "Lost connection to the host" and go back to the menu.
+- Phone errors pinned to the bottom of the screen.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 31692b4cc32cba9bbe8e73e3f128323f83520a10
+Date:   2026-12-07 16:05:46 -0600
+Author: Niko Kahler
+
+Solo: challenge links to play a friend's exact run
+
+A finished run is saved on the server (migration 0006, challenges table) and
+shared as /?challenge=ID; the friend plays the same pairs in order, then keeps
+going, and the end says who won.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit a02685c9e768adab9ef54edcf606f66235726977
+Date:   2026-12-07 15:58:40 -0600
+Author: Niko Kahler
+
+Party: host "Play along" option for a big-screen display
+
+Unticked, the host's screen shows the game without answering or scoring and
+the room doesn't wait for it. Lobby fits phones (compact layout + scale-to-fit).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit fb50ded02009688f2d0e5619d7c271910d5560ef
+Date:   2026-12-07 15:50:43 -0600
+Author: Niko Kahler
+
+Lobby: QR code for the room's invite link
+
+Drawn locally as SVG with qrcode-generator 1.4.4 (MIT, public/vendor/).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit a8f76283ea7b4ce0962812ff031b58f27b25433b
+Date:   2026-12-07 13:28:46 -0600
+Author: Niko Kahler
+
+Rooms wait for the host's Next; phone start card fits without scrolling
+
+- Party and head-to-head: after each reveal only the host has a Next round /
+  Final scores button; others wait. A new host takes over if the host leaves.
+- Phone start card: compact layout plus scale-to-fit, no scrolling; Join sits
+  inside the room-code box.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 92fb94c4a4df9718721bf481640b3d518af9200f
+Date:   2026-12-07 13:22:54 -0600
+Author: Niko Kahler
+
+Countdown: remove the dark backdrop behind the 3-2-1
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 00371fd096bbd4c67cadfc6edf9e1a4055fa84e9
+Date:   2026-12-07 13:12:54 -0600
+Author: Niko Kahler
+
+Topic buttons below Play, labelled "Or pick any topics, then Play"
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 5f9e7df14d36f2a3d425e17696b50a04e02b2ba6
+Date:   2026-12-07 13:07:07 -0600
+Author: Niko Kahler
+
+Topics: buttons only, several mean "or"; no cut-off topic names
+
+- Typed topic search removed; topic buttons are the only way in.
+- Several picked topics show images that fit any of them; the clock post
+  shows "N picked" (tooltip "a or b") instead of a cut-off list.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit b46ae305228854fc9084f4e3e76057e3531a1aa7
+Date:   2026-12-07 13:02:42 -0600
+Author: Niko Kahler
+
+Topic buttons (pick several, then Play); 3-2-1 only for a room's first game
+
+- Ten topic buttons on the start card toggle on (grey) and off; Play mixes
+  every picked topic plus a typed one.
+- The 3-2-1 plays before round 1 of a room's first game only: not in solo,
+  not after Play again.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 8cde093a44420e86dab8cc8bd746b4c81f5b513d
+Date:   2026-12-06 23:57:33 -0600
+Author: Niko Kahler
+
+Logo returns to the menu from anywhere; Most Fooling is top 10 AI
+
+- Clock-post logo, labelled "Menu", reloads to the start screen; it asks
+  first only if a solo streak or a room would be lost.
+- Most Fooling gallery: the 10 AI images most often judged human-made.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit fff509b0e56215ec6c773c61774229a505af5ea9
+Date:   2026-12-06 23:33:31 -0600
+Author: Niko Kahler
+
+Plan: Phase 5 live deploy checked
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 654d0bdddebccbc35d8dcc8698ddf3a53bb37897
+Date:   2026-12-06 23:32:58 -0600
+Author: Niko Kahler
+
+Phase 5: topic runs, Most Fooling gallery, party countdown and streak flame
+
+- Topic runs: search a subject; rounds favour images whose titles match by
+  meaning (Workers AI embeddings, giveaway words stripped). Never changes best.
+- Most Fooling gallery: top 30 by share fooled; unseen images stay curtained
+  and the server sends nothing about them.
+- Party/head-to-head: 3-2-1 countdown before round 1; streak flame at 3.
+- ingest.py --retier-votes: tiers from crowd votes (<25% / 25-50% / >50%).
+- Phone: speed bonus badge no longer overlaps the clock.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 5773252a011aa4b80efca364a98e81f3397eb0db
+Date:   2026-12-02 21:18:43 -0600
+Author: Niko Kahler
+
+Update transcript and commit log for Phase 4 snapshot
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
 commit 4fbd7d46a77e70aef92f0076ac6790ea38443662
 Date:   2026-12-02 19:01:57 -0600
 Author: Niko Kahler
