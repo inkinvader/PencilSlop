@@ -1,3 +1,46 @@
+commit 4f16ff3922de3dd161d7a7a250b0a2cc623507ae
+Date:   2026-12-07 19:02:32 -0600
+Author: Niko Kahler
+
+Breakdown: export breakdown.pdf (8 pages)
+
+Header lines break correctly and the site link no longer swallows the
+line-break marker.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 8d460f8c34dcfe801aa9f2cfdebedebe97282a65
+Date:   2026-12-07 18:57:18 -0600
+Author: Niko Kahler
+
+Breakdown: draft prose, screenshots and logo
+
+Skeleton and drafted prose for every section, with live numbers as of
+Dec 7, a system diagram, and nine screenshots taken against a local
+copy of the live catalog (no live votes cast).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 6deb539e66ba71803d7383f90413e956e014451f
+Date:   2026-12-07 18:17:57 -0600
+Author: Niko Kahler
+
+Plan: Developer play-tested the new features in class
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
+commit 6ca79e65d0b4cac95a7a479ab5e80162d71337c6
+Date:   2026-12-07 18:16:06 -0600
+Author: Niko Kahler
+
+Transcript and commit log through Phase 5 (rooms, challenges, presentation deck)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+----------------------------------------
 commit 08e192b637184f93db1d819cf344c85b2f6fbd50
 Date:   2026-12-07 16:25:39 -0600
 Author: Niko Kahler

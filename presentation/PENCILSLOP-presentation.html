@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>PENCILSLOP</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Press+Start+2P&family=Rubik:wght@400..800&display=swap">
+<style>
+/* Presenter shell: one 1920x1080 slide at a time, scaled to fit the window. */
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
+#stage { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: center; }
+#stage > section { position: absolute; inset: 0; width: 1920px; height: 1080px; box-sizing: border-box; overflow: hidden; display: none; }
+#stage > section.on { display: flex; }
+aside { display: none; }
+x-shape { display: block; clip-path: polygon(0 30%,60% 30%,60% 0,100% 50%,60% 100%,60% 70%,0 70%); }
+.up x-shape { clip-path: polygon(30% 100%,30% 40%,0 40%,50% 0,100% 40%,70% 40%,70% 100%); }
+#count { position: fixed; right: 14px; bottom: 10px; font: 14px sans-serif; color: #fff6; }
+/* PENCILSLOP deck: 2012 gamer-montage energy. Near-black, Dew green, chip orange,
+   Impact-style headings (Anton), pixel labels (Press Start 2P), Rubik for reading. */
+section {
+  --bg: #0D0B14; --bg-2: #171225; --text: #F4F1EA; --soft: #C9C3D6;
+  --dew: #3DFF2E; --chip: #FF8A1F; --chip-dark: #B9520A; --hot: #FF2E88;
+  padding: 128px; background: var(--bg); color: var(--text);
+  font-family: 'Rubik', Arial, sans-serif; font-size: 30px; line-height: 1.4;
+  display: flex; flex-direction: column;
+}
+h1, h2, h3 { font-family: 'Anton', Impact, sans-serif; font-weight: 400; margin: 0; line-height: 1; text-transform: uppercase; color: var(--text); }
+h1 { font-size: 168px; letter-spacing: 2px; text-shadow: 6px 6px 0 var(--hot), 12px 12px 0 #2A1440; }
+h2 { font-size: 96px; letter-spacing: 1px; text-shadow: 5px 5px 0 var(--hot); }
+h3 { font-size: 44px; letter-spacing: 1px; }
+p { margin: 0; }
+.px { font-family: 'Press Start 2P', 'Courier New', monospace; }
+.eyebrow { font-family: 'Press Start 2P', 'Courier New', monospace; font-size: 24px; line-height: 1.5; color: var(--dew); margin-bottom: 28px; }
+.lede { font-size: 44px; line-height: 1.25; font-weight: 700; color: var(--text); }
+.body { font-size: 30px; color: var(--soft); }
+.small { font-size: 24px; color: var(--soft); }
+.green { color: var(--dew); } .orange { color: var(--chip); }
+
+/* Screenshot in a neon "recording" frame */
+.frame { border: 8px solid var(--dew); box-shadow: 14px 14px 0 var(--hot); background: #000; display: block; }
+
+/* Pixel sticker: tilted label in the pixel face */
+.sticker { position: absolute; font-family: 'Press Start 2P', 'Courier New', monospace; font-size: 28px; line-height: 1.4; padding: 16px 20px; background: var(--chip); color: #1A0D00; border: 4px solid #1A0D00; box-shadow: 8px 8px 0 #1A0D00; }
+
+/* Cover */
+.cover { flex-direction: row; align-items: center; gap: 72px; position: relative; }
+.cover h1 { margin-bottom: 24px; }
+.cover-text { width: 780px; display: flex; flex-direction: column; position: relative; }
+.chips { display: flex; flex-wrap: wrap; gap: 14px; margin: 36px 0 28px; }
+.chip { font-family: 'Press Start 2P', 'Courier New', monospace; font-size: 24px; padding: 14px 18px; background: var(--bg-2); border: 3px solid var(--dew); color: var(--dew); }
+.byline { font-size: 24px; color: var(--soft); margin-top: 36px; }
+
+/* Audience */
+.split { display: flex; gap: 88px; margin-top: 56px; flex: 1; }
+.split-left { width: 640px; display: flex; flex-direction: column; gap: 32px; }
+.goals { flex: 1; display: flex; flex-direction: column; gap: 22px; }
+.goal { background: var(--bg-2); border: 3px solid #3A2D55; border-left: 14px solid var(--chip); padding: 24px 34px; }
+.goal h3 { font-size: 44px; margin-bottom: 8px; color: var(--chip); }
+.goal p { font-size: 26px; color: var(--soft); }
+
+/* Experience */
+.shots { display: flex; gap: 64px; margin-top: 44px; }
+.shot { width: 800px; display: flex; flex-direction: column; gap: 22px; }
+.shot img { width: 784px; height: 490px; object-fit: contain; }
+.shot p { font-size: 24px; color: var(--soft); }
+.shot b { color: var(--dew); }
+.modes { display: flex; gap: 18px; margin-top: auto; padding-top: 28px; }
+.mode { flex: 1; background: var(--bg-2); border: 3px solid #3A2D55; padding: 16px 20px; font-size: 24px; color: var(--text); }
+.mode b { color: var(--chip); }
+
+/* System diagram */
+.diagram { display: grid; grid-template-columns: 470px 127px 470px 127px 470px; grid-template-rows: auto 90px auto; margin-top: 52px; }
+.node { background: var(--bg-2); border: 4px solid #4A3A6B; padding: 24px 30px; }
+.node h3 { font-size: 40px; margin-bottom: 10px; color: var(--dew); }
+.node p { font-size: 24px; color: var(--soft); line-height: 1.35; }
+.node.key { border-color: var(--dew); box-shadow: 10px 10px 0 var(--hot); }
+.arrow { display: flex; align-items: center; justify-content: center; }
+.arrow x-shape { width: 72px; height: 44px; background: var(--chip); }
+.arrow.up x-shape { width: 44px; height: 64px; }
+.note { padding: 24px 30px; background: var(--chip); border: 4px solid #1A0D00; box-shadow: 10px 10px 0 #1A0D00; }
+.note p { font-size: 26px; color: #1A0D00; line-height: 1.35; }
+
+/* Decision: the Dew-green statement slide */
+.statement { background: var(--dew); color: #0D0B14; position: relative; }
+.statement h2 { color: #0D0B14; text-shadow: 5px 5px 0 var(--hot); }
+.statement .eyebrow { color: #0D0B14; }
+.statement .lede { color: #0D0B14; margin-top: 28px; width: 1380px; }
+.trade { display: grid; grid-template-columns: 1fr 1fr; gap: 0 64px; margin-top: 48px; width: 1500px; }
+.trade-head { font-family: 'Press Start 2P', 'Courier New', monospace; font-size: 24px; color: #0D0B14; padding-bottom: 16px; border-bottom: 5px solid #0D0B14; }
+.trade-cell { font-size: 30px; color: #0D0B14; padding: 20px 0; border-bottom: 3px solid #1E6E16; }
+.cost { margin-top: auto; font-size: 26px; font-weight: 700; color: #0D0B14; }
+
+/* Try it */
+.try { flex-direction: row; align-items: center; gap: 110px; position: relative; }
+.try-text { flex: 1; display: flex; flex-direction: column; gap: 28px; }
+.url { font-family: 'Press Start 2P', 'Courier New', monospace; font-size: 34px; line-height: 1.5; color: var(--dew); }
+.qr-box { background: #FBF8F1; border: 8px solid var(--dew); box-shadow: 14px 14px 0 var(--hot); padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.qr-box p { font-family: 'Press Start 2P', 'Courier New', monospace; font-size: 24px; color: #0D0B14; }
+
+/* Arrival motion: a punch-in for headings, a drop for the sunglasses, rise for the rest */
+@keyframes punch { from { opacity: 0; transform: scale(1.35) rotate(-3deg); } }
+@keyframes drop { from { opacity: 0; transform: translateY(-260px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(28px); } }
+.punch { animation: punch 380ms cubic-bezier(.2, 1.6, .4, 1) both; }
+.drop { animation: drop 700ms cubic-bezier(.5, 0, .7, 1.4) 500ms both; }
+.rise { animation: rise 500ms ease-out both; }
+.d1 { animation-delay: 150ms; } .d2 { animation-delay: 300ms; } .d3 { animation-delay: 450ms; } .d4 { animation-delay: 600ms; }
+
+</style></head>
+<body><div id="stage">
+<section id="concept" class="cover" data-transition="fade">
+<div class="cover-text">
+<div style="position:relative;width:180px;height:205px">
+<img src="logo.png" alt="PENCILSLOP logo: a pencil stabbed into a robot head above the letters PS" style="width:180px;height:205px;object-fit:contain">
+<svg class="drop" aria-label="Pixel sunglasses" viewBox="0 0 24 6" shape-rendering="crispEdges" style="position:absolute;left:33px;top:49px;width:88px;height:22px;transform:rotate(-13deg)"><path fill="#000" d="M0 0h24v1H0zM2 1h8v3H2zM14 1h8v3h-8zM10 1h4v1h-4zM3 4h6v1H3zM15 4h6v1h-6z"/><path fill="#fff" d="M3 1h1v1H3zM4 2h1v1H4zM15 1h1v1h-1zM16 2h1v1h-1z"/></svg>
+</div>
+<h1 class="punch">PENCILSLOP</h1>
+<p class="lede">Two artworks. Ten seconds. Which is AI: left, right, both or neither?</p>
+<div class="chips">
+<span class="chip">LEFT</span>
+<span class="chip">RIGHT</span>
+<span class="chip">BOTH</span>
+<span class="chip">NEITHER</span>
+</div>
+<p class="body">Right answers build a streak. One wrong answer and it’s game over.</p>
+<p class="byline">Niko Kahler · AET 330T AI Explorations · Fall 2026</p>
+</div>
+<div class="rise d2" style="position:relative;width:800px;height:500px">
+<img class="frame" src="round-desktop.jpg" alt="A PENCILSLOP round: two framed paintings side by side, a clock showing 9 seconds between them, and four answer buttons below" style="width:800px;height:500px;object-fit:contain">
+<svg class="" aria-label="Hitmarker" viewBox="0 0 40 40" style="position:absolute;left:250px;top:180px;width:64px;height:64px"><path d="M5 5l10 10M35 5L25 15M5 35l10-10M35 35L25 25" stroke="#FFFFFF" stroke-width="5" stroke-linecap="square"/></svg>
+<svg class="" aria-label="Hitmarker" viewBox="0 0 40 40" style="position:absolute;left:560px;top:250px;width:52px;height:52px"><path d="M5 5l10 10M35 5L25 15M5 35l10-10M35 35L25 25" stroke="#FFFFFF" stroke-width="5" stroke-linecap="square"/></svg>
+<p class="sticker" style="left:560px;top:450px;transform:rotate(6deg)">+1 STREAK</p>
+</div>
+<svg class="" aria-label="Tortilla chip" viewBox="0 0 100 92" style="position:absolute;left:1740px;top:910px;width:110px;height:101px;transform:rotate(18deg)"><path d="M50 4Q56 4 60 11L95 76Q99 86 88 88H12Q1 86 5 76L40 11Q44 4 50 4Z" fill="#FF8A1F" stroke="#B9520A" stroke-width="4"/><g fill="#D9600B"><circle cx="38" cy="52" r="3.5"/><circle cx="58" cy="40" r="3"/><circle cx="62" cy="66" r="4"/><circle cx="30" cy="74" r="3"/><circle cx="76" cy="76" r="3"/><circle cx="48" cy="72" r="2.5"/></g></svg>
+<svg class="" aria-label="Tortilla chip" viewBox="0 0 100 92" style="position:absolute;left:1560px;top:930px;width:90px;height:83px;transform:rotate(-24deg)"><path d="M50 4Q56 4 60 11L95 76Q99 86 88 88H12Q1 86 5 76L40 11Q44 4 50 4Z" fill="#FF8A1F" stroke="#B9520A" stroke-width="4"/><g fill="#D9600B"><circle cx="38" cy="52" r="3.5"/><circle cx="58" cy="40" r="3"/><circle cx="62" cy="66" r="4"/><circle cx="30" cy="74" r="3"/><circle cx="76" cy="76" r="3"/><circle cx="48" cy="72" r="2.5"/></g></svg>
+<svg class="rise d4" aria-label="Air horn" viewBox="0 0 150 90" style="position:absolute;left:1640px;top:40px;width:220px;height:132px;transform:rotate(-10deg)"><g><rect x="2" y="26" width="40" height="40" rx="6" fill="#E8263A" stroke="#1A0D00" stroke-width="4"/><rect x="42" y="38" width="12" height="16" fill="#9A9AA6" stroke="#1A0D00" stroke-width="4"/><path d="M54 40L108 12V80L54 52Z" fill="#F2F0EA" stroke="#1A0D00" stroke-width="4" stroke-linejoin="round"/><path d="M120 24Q132 46 120 68M134 14Q152 46 134 78" fill="none" stroke="#3DFF2E" stroke-width="6" stroke-linecap="round"/></g></svg>
+<aside>PENCILSLOP is a web game about one question: can you still tell AI art from human art? Each round shows two artworks for ten seconds. Either one, both, or neither could be AI-generated, so there are four answers. Get it right and your streak grows; one wrong answer ends the run.</aside>
+</section>
+<section id="audience" style="position:relative">
+<p class="eyebrow">LEVEL 1: THE PLAYERS</p>
+<h2 class="punch">Who it’s for</h2>
+<div class="split">
+<div class="split-left">
+<p class="lede">Classmates and anyone online who’s sure they can still spot AI art.</p>
+<p class="body">Phone or desktop. No account. No personal data.</p>
+<div style="background:var(--dew);padding:22px 26px;border:4px solid #000;box-shadow:10px 10px 0 var(--hot)"><p class="px" style="font-size:24px;line-height:1.6;color:#0D0B14">GOAL: put that belief to the test, and show the honest results.</p></div>
+</div>
+<div class="goals">
+<div class="goal rise d1"><h3>Feel the clock</h3><p>Ten seconds a round, one life, and your best score to beat.</p></div>
+<div class="goal rise d2"><h3>See the crowd</h3><p>Every reveal shows how many players got each image right.</p></div>
+<div class="goal rise d3"><h3>Meet the artist</h3><p>Every human work is credited and linked to its museum or source.</p></div>
+</div>
+</div>
+<svg class="drop" aria-label="Pixel sunglasses" viewBox="0 0 24 6" shape-rendering="crispEdges" style="position:absolute;left:1500px;top:120px;width:288px;height:72px;transform:rotate(-8deg)"><path fill="#000" d="M0 0h24v1H0zM2 1h8v3H2zM14 1h8v3h-8zM10 1h4v1h-4zM3 4h6v1H3zM15 4h6v1h-6z"/><path fill="#fff" d="M3 1h1v1H3zM4 2h1v1H4zM15 1h1v1h-1zM16 2h1v1h-1z"/></svg>
+<aside>Players are classmates and general web users on a phone or a laptop. Most people think they can spot AI art; the game tests that, and shows the crowd’s honest results. Three experience goals: feel the ten-second pressure and chase your best, see how you compare with everyone else after every round, and learn who actually made each human artwork.</aside>
+</section>
+<section id="experience" style="background:var(--bg-2);position:relative">
+<p class="eyebrow">LEVEL 2: GAMEPLAY</p>
+<h2 class="punch">The experience</h2>
+<div class="shots">
+<div class="shot rise d1" style="width:620px"><img class="frame" src="reveal-desktop.jpg" alt="The reveal after a wrong answer: the human painting has a green ring and its credit, the AI image a red ring and the share of players who got it right" style="width:620px;height:388px;object-fit:contain"><p><b>The reveal.</b> Red ring for AI, green for human, with credit, source and the crowd’s score.</p></div>
+<div class="shot rise d2" style="width:620px"><img class="frame" src="party-reveal.jpg" alt="A Party round reveal on the host’s screen: bars showing how many players picked each answer, the leader’s name, and a Next round button" style="width:620px;height:388px;object-fit:contain"><p><b>Party mode.</b> Friends join on their phones by code or QR. The big screen shows who picked what.</p></div>
+<div class="shot rise d3" style="width:240px"><img class="frame" src="round-phone.jpg" alt="A round on a phone: the two artworks stacked, the clock and streak at the top, the answer buttons between them" style="width:179px;height:388px;object-fit:contain"><p><b>Phones</b> stack the art.</p></div>
+</div>
+<div class="modes rise d4">
+<p class="mode"><b>Solo</b><br>streak + speed bonus</p>
+<p class="mode"><b>Topics</b><br>ruins, the sea, space</p>
+<p class="mode"><b>Rooms</b><br>Party, Head-to-head</p>
+<p class="mode"><b>Challenges</b><br>beat a friend’s run</p>
+<p class="mode"><b>Most Fooling</b><br>the AI that won</p>
+</div>
+<svg class="rise d2" aria-label="Hitmarker" viewBox="0 0 40 40" style="position:absolute;left:1700px;top:110px;width:80px;height:80px"><path d="M5 5l10 10M35 5L25 15M5 35l10-10M35 35L25 25" stroke="#FFFFFF" stroke-width="5" stroke-linecap="square"/></svg>
+<aside>A round: the curtains open, two framed works, a ten-second clock. After you answer, the reveal shows which was AI, credits and links the real art, and shows how many earlier players got each one right. Answer within a second for a speed bonus. Beyond solo: pick topics, play Party or Head-to-head rooms with friends on their phones, send a challenge link so a friend plays your exact run, and browse the Most Fooling gallery of the AI images that fooled the most players.</aside>
+</section>
+<section id="system" style="position:relative">
+<p class="eyebrow">LEVEL 3: UNDER THE HOOD</p>
+<h2 class="punch">How it works</h2>
+<div class="diagram">
+<div class="node rise"><h3>Browser</h3><p>HTML, CSS, JS. No framework. Holds only the clock, the streak and your best.</p></div>
+<div class="arrow"><x-shape kind="arrow-right"></x-shape></div>
+<div class="node key rise d1"><h3>Cloudflare Worker</h3><p>Serves a random pair, checks your answer on the server, records the votes.</p></div>
+<div class="arrow"><x-shape kind="arrow-right"></x-shape></div>
+<div class="node rise d2"><h3>D1 database</h3><p>730 images, every round, 2,333 votes. The only place that knows which is AI.</p></div>
+<div></div>
+<div></div>
+<div class="arrow up"><x-shape kind="arrow-up"></x-shape></div>
+<div></div>
+<div class="arrow up"><x-shape kind="arrow-up"></x-shape></div>
+<div class="note rise d4"><p>The answer never reaches your browser before you choose, and every image is the same size and format, so no file gives it away.</p></div>
+<div></div>
+<div class="node rise d3"><h3>Rooms</h3><p>Durable Objects: one per room code, live over WebSockets.</p></div>
+<div></div>
+<div class="node rise d3"><h3>Ingest</h3><p>Python on GitHub Actions: museum and Wikimedia art, filtered by rules, cropped to 640×640, metadata stripped.</p></div>
+</div>
+<aside>Everything runs on Cloudflare. The browser is plain HTML, CSS and JavaScript. A Worker serves each pair of images and checks the answer on the server, so the answer is never in the page before you choose. A D1 database holds the catalog, every round and every vote. Multiplayer rooms are Durable Objects talking to phones over WebSockets. A Python ingest script, run on GitHub Actions, pulls public-domain museum art from the Art Institute of Chicago and confirmed AI images from Wikimedia Commons, filters them by rules, crops every one to 640 by 640 and strips metadata, so file size or shape can’t give the answer away.</aside>
+</section>
+<section id="decision" class="statement">
+<p class="eyebrow">BOSS FIGHT: KEY DECISION</p>
+<h2 class="punch">A $0 build</h2>
+<p class="lede">I built image storage on R2 and AI screening with Claude vision, tested both, then cut them. No budget, so no paid parts.</p>
+<div class="trade rise d2">
+<p class="trade-head">CUT</p>
+<p class="trade-head">INSTEAD</p>
+<p class="trade-cell">R2 image storage (may need a card)</p>
+<p class="trade-cell">Images ship as static files in the repo. The free plan allows 20,000.</p>
+<p class="trade-cell">Claude vision screening (paid API)</p>
+<p class="trade-cell">Fixed rules, plus player reports: 3 reports hide an image.</p>
+</div>
+<p class="cost rise d3">Trade-off: a bad image can slip in until players report it.</p>
+<svg class="drop" aria-label="Pixel sunglasses" viewBox="0 0 24 6" shape-rendering="crispEdges" style="position:absolute;left:1440px;top:150px;width:320px;height:80px;transform:rotate(6deg)"><path fill="#000" d="M0 0h24v1H0zM2 1h8v3H2zM14 1h8v3h-8zM10 1h4v1h-4zM3 4h6v1H3zM15 4h6v1h-6z"/><path fill="#fff" d="M3 1h1v1H3zM4 2h1v1H4zM15 1h1v1h-1zM16 2h1v1h-1z"/></svg>
+<svg class="" aria-label="Tortilla chip" viewBox="0 0 100 92" style="position:absolute;left:1690px;top:820px;width:120px;height:110px;transform:rotate(-14deg)"><path d="M50 4Q56 4 60 11L95 76Q99 86 88 88H12Q1 86 5 76L40 11Q44 4 50 4Z" fill="#FF8A1F" stroke="#B9520A" stroke-width="4"/><g fill="#D9600B"><circle cx="38" cy="52" r="3.5"/><circle cx="58" cy="40" r="3"/><circle cx="62" cy="66" r="4"/><circle cx="30" cy="74" r="3"/><circle cx="76" cy="76" r="3"/><circle cx="48" cy="72" r="2.5"/></g></svg>
+<aside>The key scope cut: a zero-dollar build. I built and tested R2 storage for images and Claude vision to screen incoming images, then cut both: R2 may need a credit card and the Claude API is paid. Instead the images live in the repo as static files, which the free plan allows up to twenty thousand of, and screening is fixed rules plus player reports, with three reports hiding an image. The trade-off: a bad image can get in until players report it.</aside>
+</section>
+<section id="try" class="try" style="background:var(--bg-2)">
+<div class="try-text">
+<p class="eyebrow">PLAYER 2 HAS ENTERED</p>
+<h2 class="punch">Play it now</h2>
+<p class="url">pencilslop.pencilslop.workers.dev</p>
+<p class="body">Phone or desktop, no account. For Party mode, put the host on the big screen and everyone joins by QR.</p>
+<p class="small">Code: github.com/inkinvader/PencilSlop</p>
+</div>
+<div class="qr-box rise d2">
+<svg aria-label="QR code that opens pencilslop.pencilslop.workers.dev" viewBox="0 0 33 33" shape-rendering="crispEdges" style="width:400px;height:400px"><rect width="100%" height="100%" fill="#FBF8F1"/><path d="M2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM12 2h1v1h-1zM13 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM26 2h1v1h-1zM27 2h1v1h-1zM28 2h1v1h-1zM29 2h1v1h-1zM30 2h1v1h-1zM2 3h1v1h-1zM8 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM17 3h1v1h-1zM19 3h1v1h-1zM20 3h1v1h-1zM24 3h1v1h-1zM30 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM16 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM26 4h1v1h-1zM27 4h1v1h-1zM28 4h1v1h-1zM30 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM15 5h1v1h-1zM17 5h1v1h-1zM18 5h1v1h-1zM19 5h1v1h-1zM21 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM27 5h1v1h-1zM28 5h1v1h-1zM30 5h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM13 6h1v1h-1zM15 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM30 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM17 7h1v1h-1zM18 7h1v1h-1zM20 7h1v1h-1zM22 7h1v1h-1zM24 7h1v1h-1zM30 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM20 8h1v1h-1zM22 8h1v1h-1zM24 8h1v1h-1zM25 8h1v1h-1zM26 8h1v1h-1zM27 8h1v1h-1zM28 8h1v1h-1zM29 8h1v1h-1zM30 8h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM17 9h1v1h-1zM18 9h1v1h-1zM22 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM12 10h1v1h-1zM15 10h1v1h-1zM16 10h1v1h-1zM17 10h1v1h-1zM19 10h1v1h-1zM24 10h1v1h-1zM25 10h1v1h-1zM26 10h1v1h-1zM27 10h1v1h-1zM28 10h1v1h-1zM2 11h1v1h-1zM4 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM12 11h1v1h-1zM13 11h1v1h-1zM14 11h1v1h-1zM18 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM21 11h1v1h-1zM22 11h1v1h-1zM23 11h1v1h-1zM24 11h1v1h-1zM25 11h1v1h-1zM26 11h1v1h-1zM30 11h1v1h-1zM2 12h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM16 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM23 12h1v1h-1zM24 12h1v1h-1zM25 12h1v1h-1zM2 13h1v1h-1zM3 13h1v1h-1zM5 13h1v1h-1zM6 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM11 13h1v1h-1zM14 13h1v1h-1zM20 13h1v1h-1zM26 13h1v1h-1zM27 13h1v1h-1zM29 13h1v1h-1zM3 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM7 14h1v1h-1zM8 14h1v1h-1zM9 14h1v1h-1zM11 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM19 14h1v1h-1zM22 14h1v1h-1zM27 14h1v1h-1zM28 14h1v1h-1zM2 15h1v1h-1zM7 15h1v1h-1zM10 15h1v1h-1zM11 15h1v1h-1zM18 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM23 15h1v1h-1zM24 15h1v1h-1zM25 15h1v1h-1zM26 15h1v1h-1zM30 15h1v1h-1zM3 16h1v1h-1zM4 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM12 16h1v1h-1zM14 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM20 16h1v1h-1zM24 16h1v1h-1zM27 16h1v1h-1zM28 16h1v1h-1zM4 17h1v1h-1zM7 17h1v1h-1zM9 17h1v1h-1zM13 17h1v1h-1zM16 17h1v1h-1zM21 17h1v1h-1zM22 17h1v1h-1zM23 17h1v1h-1zM25 17h1v1h-1zM29 17h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM8 18h1v1h-1zM11 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM18 18h1v1h-1zM19 18h1v1h-1zM21 18h1v1h-1zM27 18h1v1h-1zM28 18h1v1h-1zM2 19h1v1h-1zM7 19h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM11 19h1v1h-1zM16 19h1v1h-1zM18 19h1v1h-1zM19 19h1v1h-1zM20 19h1v1h-1zM21 19h1v1h-1zM24 19h1v1h-1zM25 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM30 19h1v1h-1zM2 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM8 20h1v1h-1zM9 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM14 20h1v1h-1zM15 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM23 20h1v1h-1zM25 20h1v1h-1zM26 20h1v1h-1zM28 20h1v1h-1zM2 21h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM9 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM13 21h1v1h-1zM14 21h1v1h-1zM18 21h1v1h-1zM20 21h1v1h-1zM24 21h1v1h-1zM25 21h1v1h-1zM26 21h1v1h-1zM29 21h1v1h-1zM2 22h1v1h-1zM4 22h1v1h-1zM7 22h1v1h-1zM8 22h1v1h-1zM9 22h1v1h-1zM13 22h1v1h-1zM14 22h1v1h-1zM19 22h1v1h-1zM22 22h1v1h-1zM23 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM26 22h1v1h-1zM28 22h1v1h-1zM29 22h1v1h-1zM30 22h1v1h-1zM10 23h1v1h-1zM11 23h1v1h-1zM13 23h1v1h-1zM15 23h1v1h-1zM18 23h1v1h-1zM19 23h1v1h-1zM20 23h1v1h-1zM21 23h1v1h-1zM22 23h1v1h-1zM26 23h1v1h-1zM27 23h1v1h-1zM28 23h1v1h-1zM29 23h1v1h-1zM30 23h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM7 24h1v1h-1zM8 24h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM15 24h1v1h-1zM16 24h1v1h-1zM17 24h1v1h-1zM18 24h1v1h-1zM19 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM24 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM2 25h1v1h-1zM8 25h1v1h-1zM10 25h1v1h-1zM11 25h1v1h-1zM12 25h1v1h-1zM13 25h1v1h-1zM15 25h1v1h-1zM18 25h1v1h-1zM21 25h1v1h-1zM22 25h1v1h-1zM26 25h1v1h-1zM2 26h1v1h-1zM4 26h1v1h-1zM5 26h1v1h-1zM6 26h1v1h-1zM8 26h1v1h-1zM10 26h1v1h-1zM12 26h1v1h-1zM14 26h1v1h-1zM16 26h1v1h-1zM17 26h1v1h-1zM18 26h1v1h-1zM19 26h1v1h-1zM22 26h1v1h-1zM23 26h1v1h-1zM24 26h1v1h-1zM25 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM29 26h1v1h-1zM30 26h1v1h-1zM2 27h1v1h-1zM4 27h1v1h-1zM5 27h1v1h-1zM6 27h1v1h-1zM8 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM14 27h1v1h-1zM15 27h1v1h-1zM18 27h1v1h-1zM21 27h1v1h-1zM22 27h1v1h-1zM27 27h1v1h-1zM28 27h1v1h-1zM29 27h1v1h-1zM30 27h1v1h-1zM2 28h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM8 28h1v1h-1zM10 28h1v1h-1zM11 28h1v1h-1zM12 28h1v1h-1zM13 28h1v1h-1zM14 28h1v1h-1zM17 28h1v1h-1zM20 28h1v1h-1zM21 28h1v1h-1zM22 28h1v1h-1zM23 28h1v1h-1zM24 28h1v1h-1zM25 28h1v1h-1zM26 28h1v1h-1zM27 28h1v1h-1zM28 28h1v1h-1zM29 28h1v1h-1zM2 29h1v1h-1zM8 29h1v1h-1zM11 29h1v1h-1zM12 29h1v1h-1zM13 29h1v1h-1zM14 29h1v1h-1zM16 29h1v1h-1zM18 29h1v1h-1zM20 29h1v1h-1zM22 29h1v1h-1zM24 29h1v1h-1zM26 29h1v1h-1zM27 29h1v1h-1zM29 29h1v1h-1zM2 30h1v1h-1zM3 30h1v1h-1zM4 30h1v1h-1zM5 30h1v1h-1zM6 30h1v1h-1zM7 30h1v1h-1zM8 30h1v1h-1zM10 30h1v1h-1zM11 30h1v1h-1zM13 30h1v1h-1zM14 30h1v1h-1zM19 30h1v1h-1zM20 30h1v1h-1zM21 30h1v1h-1zM23 30h1v1h-1zM26 30h1v1h-1zM27 30h1v1h-1zM28 30h1v1h-1z" fill="#2A1A12"/></svg>
+<p>SCAN ME</p>
+</div>
+<svg class="rise d3" aria-label="Air horn" viewBox="0 0 150 90" style="position:absolute;left:80px;top:860px;width:200px;height:120px;transform:rotate(-8deg)"><g><rect x="2" y="26" width="40" height="40" rx="6" fill="#E8263A" stroke="#1A0D00" stroke-width="4"/><rect x="42" y="38" width="12" height="16" fill="#9A9AA6" stroke="#1A0D00" stroke-width="4"/><path d="M54 40L108 12V80L54 52Z" fill="#F2F0EA" stroke="#1A0D00" stroke-width="4" stroke-linejoin="round"/><path d="M120 24Q132 46 120 68M134 14Q152 46 134 78" fill="none" stroke="#3DFF2E" stroke-width="6" stroke-linecap="round"/></g></svg>
+<svg class="rise d3" aria-label="Air horn" viewBox="0 0 150 90" style="position:absolute;left:1560px;top:40px;width:200px;height:120px;transform:rotate(8deg)"><g transform="translate(150 0) scale(-1 1)"><rect x="2" y="26" width="40" height="40" rx="6" fill="#E8263A" stroke="#1A0D00" stroke-width="4"/><rect x="42" y="38" width="12" height="16" fill="#9A9AA6" stroke="#1A0D00" stroke-width="4"/><path d="M54 40L108 12V80L54 52Z" fill="#F2F0EA" stroke="#1A0D00" stroke-width="4" stroke-linejoin="round"/><path d="M120 24Q132 46 120 68M134 14Q152 46 134 78" fill="none" stroke="#3DFF2E" stroke-width="6" stroke-linecap="round"/></g></svg>
+<aside>Play it at pencilslop.pencilslop.workers.dev on a phone or a laptop, no account needed. Scan the code to jump straight in. For a group, start a Party room on the big screen, turn off Play along, and everyone joins with the room’s QR code.</aside>
+</section>
+</div><div id="count"></div>
+<script>
+// Keys: Right/Space/PageDown/Enter = next, Left/PageUp/Backspace = back, F = full screen, Home/End.
+const slides = [...document.querySelectorAll("#stage > section")];
+const stage = document.getElementById("stage");
+let i = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1));
+function show(n) {
+  i = Math.max(0, Math.min(slides.length - 1, n));
+  slides.forEach((s, k) => s.classList.toggle("on", k === i));
+  location.replace("#" + (i + 1));
+  document.getElementById("count").textContent = (i + 1) + " / " + slides.length;
+}
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+}
+addEventListener("resize", fit);
+addEventListener("keydown", (e) => {
+  if (["ArrowRight", "ArrowDown", " ", "PageDown", "Enter"].includes(e.key)) show(i + 1);
+  else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(e.key)) show(i - 1);
+  else if (e.key === "Home") show(0);
+  else if (e.key === "End") show(slides.length - 1);
+  else if (e.key === "f" || e.key === "F") document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  else return;
+  e.preventDefault();
+});
+addEventListener("click", () => show(i + 1));
+fit(); show(i);
+</script></body></html>
